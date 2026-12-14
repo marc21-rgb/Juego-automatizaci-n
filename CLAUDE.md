@@ -28,3 +28,4 @@ Reglas permanentes (resumen de la especificación):
 - Dar al usuario una línea de porcentaje de progreso en cada punto de control (aprox. cada 5 min de trabajo).
 - No inflar las entregas para llegar a 10 h: el reto es diseñar y optimizar; usar objetivos cortos con premio.
 - Al final: APK completo e informe sincero de qué está comprobado y qué no.
+- Mantener `APRENDIZAJES.md` (máx. una página: general vs. Android/Godot, qué funcionó, qué falló, cómo trabajar con el usuario desde el móvil): anotar durante el trabajo, no solo al final.

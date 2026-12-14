@@ -1,0 +1,25 @@
+# Aprendizajes (para hacer otro juego)
+
+Máximo una página. Se va ampliando durante el trabajo.
+
+## General (vale para cualquier juego y plataforma)
+- **Datos primero.** Recetas, costes e hitos en JSON y un script de equilibrio antes de programar: encontró 4 problemas reales en 5 minutos (cifras que no daban la duración, nodos justos, niveles mal definidos).
+- **Una especificación con cifras es un punto de partida.** Medirlas con un modelo barato (minutos-máquina, materias primas) evita sorpresas. Ojo: un modelo de duración se puede "ajustar" hasta dar lo que uno quiere; el usuario prefirió no inflar entregas y alargar con objetivos cortos.
+- **Probar el script de comprobación rompiendo los datos a propósito**: si no falla, no vale.
+- **Decisiones de diseño que evitan trampas**: la Base solo admite entregas por cinta (si no, el inventario inicial completa la primera fase).
+- **Simulación separada del dibujado** y sin un nodo por objeto: es lo que permite 3000 objetos.
+- **Normas del usuario a `CLAUDE.md` en cuanto las dice**, para que sobrevivan a una sesión nueva.
+
+## Cómo trabajar con este usuario (desde el móvil)
+- No tiene ordenador: todo se entrega por GitHub (Releases) y se prueba instalando el APK. Los secretos los crea él en la web de GitHub; dale los pasos exactos y una copia de seguridad privada.
+- Quiere estimación de tiempo antes de cada paso y aviso inmediato de problemas y desvíos, con el motivo. Más de 30 min: 3 opciones y esperar (salvo que anule la regla).
+- Quiere ahorro de uso: no sondear Actions en bucle; terminar el turno y decir qué se espera y cuándo avisar.
+- Respuestas cortas, sin tablas largas; porcentaje de progreso cada pocos minutos cuando se le pide.
+- Pide sinceridad: separar siempre "comprobado" de "no comprobado".
+
+## Específico de Android y Godot
+- **Firma:** una clave fija desde el primer APK; si se pierde o cambia, hay que desinstalar y se pierde la partida. Los secretos de GitHub no se pueden releer: guardar una copia fuera (Drive privado).
+- **Registro de desarrollador de Android:** desde 30-sep-2026 obligatorio en Brasil, Indonesia, Singapur y Tailandia; 2027 más países. Comprobar la norma vigente antes de publicar.
+- **Exportar a Android con Godot en CI:** hace falta activar `rendering/textures/vram_compression/import_etc2_astc` o la exportación falla. SDK 35, build-tools 35.0.1, NDK 28.1, JDK 17.
+- **Sin Godot local** (este entorno no deja instalarlo): todo se prueba por CI. Hacer que el CI publique el registro de fallos en Releases, porque las rutas de Actions de la API están bloqueadas.
+- **Versión de Godot:** comprobarla en la web; las búsquedas pueden ir un mes por detrás.
