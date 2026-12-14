@@ -105,19 +105,7 @@ jobs:
                 ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "scale=540:-2" -c:v libx264 -pix_fmt yuv420p shots/dis_muestra.mp4 2>&1 | head -5 || true
               fi
               pip install -q pillow >/dev/null 2>&1 || true
-              python3 - <<'PY' 2>&1 | tee -a design.log
-              from PIL import Image
-              import glob
-              fr = sorted(glob.glob("shots/dis/anim/f*.png"))
-              sm = [Image.open(f).convert("RGB").resize((270, 600)) for f in fr]
-              sm[0].save("shots/dis_muestra.gif", save_all=True, append_images=sm[1:], duration=50, loop=0)
-              pick = sm[::10][:8]
-              sheet = Image.new("RGB", (270 * len(pick), 600))
-              for i, im in enumerate(pick):
-                  sheet.paste(im, (270 * i, 0))
-              sheet.save("shots/dis_hoja_contacto.png")
-              print("VIDEO gif y hoja de contacto creados")
-              PY
+              python3 tools/make_gif.py 2>&1 | tee -a design.log || true
             fi
             for f in shots/dis/*.png; do [ -f "$f" ] && mv "$f" "shots/dis_$(basename "$f")"; done
           fi
