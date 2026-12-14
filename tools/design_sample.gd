@@ -42,6 +42,10 @@ func _setup() -> void:
 	main.runner.use_thread = false
 	main._swap_sim(sim, {})
 	main.runner.paused = true
+	# calentamiento: que las cintas ya vayan llenas y las máquinas trabajando al empezar
+	for i in range(500):
+		_feed()
+		sim.step(K.DT)
 	main.view.fixed_dt = 0.05
 	main.view.hint_on = false
 	main.settings["hints"] = false
