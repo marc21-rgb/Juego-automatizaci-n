@@ -169,17 +169,24 @@ func _build_layers() -> void:
 	nodes_layer = _dn(-10, _draw_nodes)
 	nodes_layer.prof_key = "dibujo_yacimientos"
 	var cn := K.N / K.CHUNK
+	var order: Array = []
 	for cy in range(cn):
 		for cx in range(cn):
-			var key := cx * 100 + cy
-			var bn := _dn(0, _draw_belt_chunk.bind(cx, cy))
-			bn.prof_key = "dibujo_cintas"
-			if design_v2:
-				bn.material = _get_belt_mat()
-			belt_nodes[key] = bn
-			var un := _dn(20 + cx + cy, _draw_bld_chunk.bind(cx, cy))
-			un.prof_key = "dibujo_edificios"
-			bld_nodes[key] = un
+			order.append(Vector2i(cx, cy))
+	# trozos de cinta por diagonales: el de delante se dibuja después
+	order.sort_custom(func(a, b): return (a.x + a.y) < (b.x + b.y))
+	for v in order:
+		var cx: int = v.x
+		var cy: int = v.y
+		var key := cx * 100 + cy
+		var bn := _dn(0, _draw_belt_chunk.bind(cx, cy))
+		bn.prof_key = "dibujo_cintas"
+		if design_v2:
+			bn.material = _get_belt_mat()
+		belt_nodes[key] = bn
+		var un := _dn(20 + cx + cy, _draw_bld_chunk.bind(cx, cy))
+		un.prof_key = "dibujo_edificios"
+		bld_nodes[key] = un
 	# objetos de cinta
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_2D
@@ -433,34 +440,59 @@ func _strip(ci, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill: Color, edg
 ## Mitad de cinta en 3D: sombra en el suelo, bancada con altura, raíles a los lados y banda (con UV para el shader).
 const BELT_H := 7.0
 const RAIL_H := 9.5
-func _strip_v2(ci: Batch, a: Vector2, b: Vector2, pd: Vector2, hw: float, u0: float, u1: float, tier: Color, flow: float, kind: int) -> void:
-	var g0 := gpv(a + pd * hw)
-	var g1 := gpv(b + pd * hw)
-	var g2 := gpv(b - pd * hw)
-	var g3 := gpv(a - pd * hw)
+func _belt_tile_3d(ci: Batch, c: Vector2, ef: Vector2, ep: Vector2, f: Vector2, p: Vector2, hw: float, tier: Color, flow: float, kind: int) -> void:
 	var lb := lift(BELT_H)
 	var lr := lift(RAIL_H)
+	# laterales: brazos de entrada y salida y los lados cerrados del cuadrado central
+	var walls: Array = []   # [punto a, punto b, normal hacia fuera] en casillas
+	for sgn in [1.0, -1.0]:
+		walls.append([c - ef * 0.5 + ep * hw * sgn, c - ef * hw + ep * hw * sgn, ep * sgn])
+		walls.append([c + f * hw + p * hw * sgn, c + f * 0.5 + p * hw * sgn, p * sgn])
+	for n in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		if n.is_equal_approx(f) or n.is_equal_approx(-ef):
+			continue
+		var t := Vector2(-n.y, n.x)
+		walls.append([c + n * hw + t * hw, c + n * hw - t * hw, n])
 	# sombra suave en el suelo
 	var so := gpv(Vector2(0.07, 0.07)) - gpv(Vector2.ZERO)
-	var sw := pd * (hw + 0.05)
-	ci.draw_colored_polygon(PackedVector2Array([gpv(a + sw) + so, gpv(b + sw) + so, gpv(b - sw) + so, gpv(a - sw) + so]), Color(0, 0, 0, 0.32))
-	# laterales: el que mira hacia atrás va antes que la banda; el de delante, después
+	for arm in [[c - ef * 0.5, c + ef * hw, ep], [c - f * hw, c + f * 0.5, p]]:
+		var aa: Vector2 = arm[0]
+		var bb: Vector2 = arm[1]
+		var pp: Vector2 = arm[2] * (hw + 0.05)
+		ci.draw_colored_polygon(PackedVector2Array([gpv(aa + pp) + so, gpv(bb + pp) + so, gpv(bb - pp) + so, gpv(aa - pp) + so]), Color(0, 0, 0, 0.3))
 	var metal := Color(0.13, 0.17, 0.24).lerp(tier, 0.12)
-	var front_plus := (gpv(pd) - gpv(Vector2.ZERO)).y > 0.0
-	var side_plus := [g0, g1]
-	var side_minus := [g3, g2]
-	var back: Array = side_minus if front_plus else side_plus
-	var front: Array = side_plus if front_plus else side_minus
-	ci.draw_colored_polygon(PackedVector2Array([back[0], back[1], back[1] + lr, back[0] + lr]), Color(metal.r * 0.7, metal.g * 0.7, metal.b * 0.7, 1.0))
+	var back_c := Color(metal.r * 0.7, metal.g * 0.7, metal.b * 0.7, 1.0)
+	var front_c := Color(metal.r * 1.35, metal.g * 1.35, metal.b * 1.35, 1.0)
+	var front_w: Array = []
+	for w in walls:
+		var n2: Vector2 = w[2]
+		var q0 := gpv(w[0])
+		var q1 := gpv(w[1])
+		if (gpv(n2) - gpv(Vector2.ZERO)).y > 0.0:
+			front_w.append([q0, q1])
+		else:
+			ci.draw_colored_polygon(PackedVector2Array([q0, q1, q1 + lr, q0 + lr]), back_c)
+	# banda: brazo de entrada hasta pasado el centro y brazo de salida desde antes del centro (cubren el cuadrado)
 	var cls := float(kind - 1) * 2.0
-	ci.quad_uv(PackedVector2Array([g0 + lb, g1 + lb, g2 + lb, g3 + lb]), PackedVector2Array([Vector2(u0, cls), Vector2(u1, cls), Vector2(u1, cls + 1.0), Vector2(u0, cls + 1.0)]), Color(tier.r, tier.g, tier.b, flow))
-	var fm := Color(metal.r * 1.35, metal.g * 1.35, metal.b * 1.35, 1.0)
-	ci.draw_colored_polygon(PackedVector2Array([front[0], front[1], front[1] + lr, front[0] + lr]), fm)
-	# soporte: franja oscura abajo del lateral delantero
-	ci.draw_line(front[0] + lift(1.0), front[1] + lift(1.0), Color(0, 0, 0, 0.45), 2.0)
-	var rail := Color(tier.r, tier.g, tier.b, 0.95)
-	ci.draw_line(back[0] + lr, back[1] + lr, Color(tier.r * 0.7, tier.g * 0.7, tier.b * 0.7, 0.9), 1.4)
-	ci.draw_line(front[0] + lr, front[1] + lr, rail, 1.8)
+	var col := Color(tier.r, tier.g, tier.b, flow)
+	var e_a := c - ef * 0.5
+	var e_b := c + ef * hw
+	ci.quad_uv(PackedVector2Array([gpv(e_a + ep * hw) + lb, gpv(e_b + ep * hw) + lb, gpv(e_b - ep * hw) + lb, gpv(e_a - ep * hw) + lb]), PackedVector2Array([Vector2(0.0, cls), Vector2(0.5 + hw, cls), Vector2(0.5 + hw, cls + 1.0), Vector2(0.0, cls + 1.0)]), col)
+	var x_a := c - f * hw
+	var x_b := c + f * 0.5
+	ci.quad_uv(PackedVector2Array([gpv(x_a + p * hw) + lb, gpv(x_b + p * hw) + lb, gpv(x_b - p * hw) + lb, gpv(x_a - p * hw) + lb]), PackedVector2Array([Vector2(0.5 - hw, cls), Vector2(1.0, cls), Vector2(1.0, cls + 1.0), Vector2(0.5 - hw, cls + 1.0)]), col)
+	for fw in front_w:
+		var r0: Vector2 = fw[0]
+		var r1: Vector2 = fw[1]
+		ci.draw_colored_polygon(PackedVector2Array([r0, r1, r1 + lr, r0 + lr]), front_c)
+		ci.draw_line(r0 + lift(1.0), r1 + lift(1.0), Color(0, 0, 0, 0.45), 2.0)
+	# raíles encima de los laterales
+	var rail_b := Color(tier.r * 0.7, tier.g * 0.7, tier.b * 0.7, 0.9)
+	var rail_f := Color(tier.r, tier.g, tier.b, 0.95)
+	for w in walls:
+		var n3: Vector2 = w[2]
+		var front := (gpv(n3) - gpv(Vector2.ZERO)).y > 0.0
+		ci.draw_line(gpv(w[0]) + lr, gpv(w[1]) + lr, rail_f if front else rail_b, 1.8 if front else 1.4)
 
 ## Tapa del extremo de una cinta (solo si mira hacia la cámara).
 func _belt_cap(ci, e: Vector2, n: Vector2, pd: Vector2, hw: float, tier: Color) -> void:
@@ -492,8 +524,7 @@ func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: f
 		var ep0 := Vector2(-ef0.y, ef0.x)
 		var tier: Color = TIER_COL[kind]
 		var g0 := clampf(flow / 3.0, 0.0, 1.0)
-		_strip_v2(ci, c - ef0 * 0.5, c, ep0, 0.32, 0.0, 0.5, tier, g0, kind)
-		_strip_v2(ci, c, c + f0 * 0.5, p0v, 0.32, 0.5, 1.0, tier, g0, kind)
+		_belt_tile_3d(ci, c, ef0, ep0, f0, p0v, 0.32, tier, g0, kind)
 		# tapas en los extremos sueltos
 		if _belt_at(x + int(K.DX[d]), y + int(K.DY[d])) == 0:
 			_belt_cap(ci, c + f0 * 0.5, f0, p0v, 0.32, tier)
@@ -571,8 +602,11 @@ func _draw_belt_chunk(node, cx: int, cy: int) -> void:
 func _body_belt_chunk(ci, cx: int, cy: int) -> void:
 	var x0 := cx * K.CHUNK
 	var y0 := cy * K.CHUNK
-	for y in range(y0, y0 + K.CHUNK):
-		for x in range(x0, x0 + K.CHUNK):
+	# por diagonales (x + y): lo de delante se dibuja después y tapa bien lo de detrás
+	for sd in range(0, 2 * K.CHUNK - 1):
+		for dx in range(maxi(0, sd - K.CHUNK + 1), mini(sd, K.CHUNK - 1) + 1):
+			var x := x0 + dx
+			var y := y0 + sd - dx
 			var t := y * K.N + x
 			var k: int = sim.b_kind[t]
 			if k != 0:
@@ -1355,6 +1389,29 @@ func _draw_machines_fx(node) -> void:
 		var col0 := building_color(b.type)
 		var k := clampf(_ease_back(clampf(u, 0.0, 1.0)), 0.0, 1.25)
 		draw_building(ci, b.type, b.x, b.y, b.size, col0, clampf(u * 3.0, 0.0, 1.0), maxf(k, 0.05))
+	# conexiones directas: flecha verde entre dos máquinas pegadas cuando una le pasa material a la otra
+	if zoom >= 0.55:
+		var nl := 0
+		for b in sim.bld_list:
+			if nl >= 150:
+				break
+			var outs := sim._bld_outputs(b)
+			if outs.is_empty() or b.type == "base":
+				continue
+			var cgb: Vector2 = b.center_grid()
+			if not view_rect.has_point(gp(cgb.x, cgb.y)):
+				continue
+			for lk in _links(b, outs):
+				nl += 1
+				var e: Vector2 = lk[0]
+				var fdir: Vector2 = lk[1]
+				var pdir := Vector2(-fdir.y, fdir.x)
+				var pulse := 0.6 + 0.4 * sin(t_anim * 5.0 + float(b.id))
+				var l3 := lift(6.0)
+				var tip := gpv(e + fdir * 0.22) + l3
+				var aa := gpv(e - fdir * 0.12 + pdir * 0.2) + l3
+				var bb := gpv(e - fdir * 0.12 - pdir * 0.2) + l3
+				ci.draw_colored_polygon(PackedVector2Array([tip, aa, gpv(e) + l3, bb]), Color(GOOD.r, GOOD.g, GOOD.b, 0.55 + 0.4 * pulse))
 	# máquinas trabajando: suben y bajan, engranaje que gira y barra de progreso.
 	# Nivel de detalle: de lejos no se animan (no se aprecia y cuesta CPU) y como mucho 120 por fotograma.
 	var drawn := 0
@@ -1398,6 +1455,48 @@ func _draw_machines_fx(node) -> void:
 # =====================================================================
 # Siluetas de máquinas: cada tipo con su forma y altura (iso)
 # =====================================================================
+## Edificios pegados a b que aceptan alguna de sus salidas: [punto del borde común, dirección].
+func _links(b: Bld, outs: Array) -> Array:
+	var r: Array = []
+	var seen := {}
+	for side in range(4):
+		var f := Vector2i(K.DX[side], K.DY[side])
+		for i in range(b.size):
+			var tx: int
+			var ty: int
+			if f.x != 0:
+				tx = b.x + (b.size if f.x > 0 else -1)
+				ty = b.y + i
+			else:
+				tx = b.x + i
+				ty = b.y + (b.size if f.y > 0 else -1)
+			if tx < 0 or ty < 0 or tx >= K.N or ty >= K.N:
+				continue
+			var nid: int = sim.occ[ty * K.N + tx]
+			if nid == 0 or nid == b.id or seen.has(nid):
+				continue
+			var n: Bld = sim.blds.get(nid)
+			if n == null:
+				continue
+			for it in outs:
+				if _wants(n, str(it)):
+					seen[nid] = true
+					var inner := Vector2(tx - f.x, ty - f.y)
+					r.append([inner + Vector2(0.5, 0.5) + Vector2(f) * 0.5, Vector2(f)])
+					break
+	return r
+
+func _wants(n: Bld, item: String) -> bool:
+	var bd: Dictionary = sim.db.buildings[n.type]
+	match str(bd["kind"]):
+		"base":
+			return true
+		"generator":
+			return bd["fuel"].has(item)
+		"processor":
+			return n.recipe != "" and sim.db.recipes[n.recipe]["batch_in"].has(item)
+	return n.type == "storage"
+
 ## Prisma de (sx x sy) casillas entre las alturas h0 y h1. Devuelve el centro de su cara superior.
 func _prism(ci, x: float, y: float, sx: float, sy: float, h0: float, h1: float, accent: Color, alpha: float = 1.0, shade: float = 0.35) -> Vector2:
 	var l0 := lift(h0)

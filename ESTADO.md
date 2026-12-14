@@ -102,3 +102,7 @@ APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comproba
 ## Moverse con dos dedos al construir (14-dic-2026, pedido por el usuario)
 - Con una herramienta activa (cintas, construir, demoler, copiar), un dedo traza o coloca y dos dedos mueven la vista. El zoom con dos dedos solo empieza si los dedos se separan o se juntan más de un 12 %, para poder deslizar sin hacer zoom sin querer. Si se levanta uno de los dos dedos, el otro sigue moviendo la vista y nunca pone cintas. Los textos de ayuda de cada herramienta lo explican.
 - Sin probar en un móvil real (los gestos táctiles no se pueden simular en el servidor).
+
+## Cintas en las curvas y conexiones visibles (14-dic-2026, capturas del usuario)
+- Fallo visto en el móvil: en las curvas cada media cinta pintaba sus laterales y algunos quedaban encima de la banda. Ahora cada casilla de cinta es una sola pieza: brazos de entrada y salida, cuadrado central con laterales solo en los lados cerrados, laterales de atrás antes de la banda y los de delante después. Las casillas y los trozos se dibujan por diagonales (lo de delante, después).
+- Conexiones: flecha verde que late entre dos máquinas pegadas cuando una le pasa material a la otra (máx. 150 en pantalla, solo con zoom normal o cerca). Así se ve si están conectadas.
