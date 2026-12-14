@@ -177,14 +177,13 @@ jobs:
       - name: Versión de la app
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
-          # versionCode siempre creciente para que Android acepte actualizaciones
-          CODE=$(( 100 + GITHUB_RUN_NUMBER ))
           NAME=$(grep -oP '^config/version="\K[^"]+' project.godot)
-          sed -i "s/^version\/code=.*/version\/code=${CODE}/; s/^version\/name=.*/version\/name=\"${NAME}\"/" export_presets.cfg
           echo "APP_VERSION=${NAME}" >> "$GITHUB_ENV"
-          echo "APP_CODE=${CODE}" >> "$GITHUB_ENV"
+          # versionCode siempre creciente: prueba = 100+2n, final = 101+2n (la final es siempre mayor que la de prueba de la misma ejecución)
+          echo "CODE_TEST=$(( 100 + 2 * GITHUB_RUN_NUMBER ))" >> "$GITHUB_ENV"
+          echo "CODE_FINAL=$(( 101 + 2 * GITHUB_RUN_NUMBER ))" >> "$GITHUB_ENV"
 
-      - name: Importar proyecto y exportar APK firmado
+      - name: Importar proyecto y exportar los dos APK firmados
         env:
           KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/release.keystore
@@ -195,21 +194,31 @@ jobs:
           echo "$KS_B64" | base64 -d > release.keystore
           mkdir -p build
           godot --headless --import || true
-          godot --headless --export-release "Android" build/lumen.apk
+          godot --headless --import || true
+          # --- compilación de PRUEBA: con menú de depuración
+          sed -i "s/^version\/code=.*/version\/code=${CODE_TEST}/; s/^version\/name=.*/version\/name=\"${APP_VERSION}-prueba\"/" export_presets.cfg
+          printf '{\n  "debug_menu": true,\n  "canal": "prueba"\n}\n' > data/build.json
+          godot --headless --export-release "Android" build/lumen-prueba.apk
+          # --- compilación FINAL: sin menú de depuración
+          sed -i "s/^version\/code=.*/version\/code=${CODE_FINAL}/; s/^version\/name=.*/version\/name=\"${APP_VERSION}\"/" export_presets.cfg
+          printf '{\n  "debug_menu": false,\n  "canal": "final"\n}\n' > data/build.json
+          godot --headless --export-release "Android" build/lumen-final.apk
           rm -f release.keystore
           ls -l build/
 
-      - name: Verificar firma del APK
+      - name: Verificar firma de los APK
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           BT="${ANDROID_SDK_PATH}/build-tools/${ANDROID_BUILD_TOOLS}"
-          "$BT/apksigner" verify --print-certs build/lumen.apk | tee cert.txt
-          grep -m1 "SHA-256 digest" cert.txt || true
+          for f in build/lumen-prueba.apk build/lumen-final.apk; do
+            "$BT/apksigner" verify --print-certs "$f" | tee cert.txt
+            grep -m1 "SHA-256 digest" cert.txt || true
+          done
 
       - uses: actions/upload-artifact@v4
         with:
           name: lumen-apk
-          path: build/lumen.apk
+          path: build/*.apk
 
       - name: Publicar en Releases
         env:
@@ -217,11 +226,21 @@ jobs:
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           TAG="v${APP_VERSION}-build${GITHUB_RUN_NUMBER}"
-          cp build/lumen.apk "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}.apk"
-          gh release create "$TAG" "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}.apk" \
+          cp build/lumen-prueba.apk "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}-prueba.apk"
+          cp build/lumen-final.apk "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}-final.apk"
+          cat > notes.md <<EON
+          Dos APK firmados con la misma clave definitiva (se instalan uno encima del otro sin perder la partida del mismo tipo):
+
+          - **-prueba**: con menú de depuración (recursos, saltar fase, velocidad, revelar mapa). Usa sus propias ranuras de guardado.
+          - **-final**: sin menú de depuración.
+
+          Instala solo uno. Para actualizar, instala encima.
+          EON
+          gh release create "$TAG" \
+            "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}-prueba.apk" \
+            "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}-final.apk" \
             --title "Lumen ${APP_VERSION} (compilación ${GITHUB_RUN_NUMBER})" \
-            --notes "APK firmado con la clave definitiva. Instálalo encima de la versión anterior para conservar la partida." \
-            --prerelease --target "$GITHUB_SHA"
+            --notes-file notes.md --prerelease --target "$GITHUB_SHA"
 
       - name: Guardar registro del fallo en Releases
         if: failure()
