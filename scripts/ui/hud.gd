@@ -297,7 +297,6 @@ func _build() -> void:
 	banner.add_child(bv)
 	banner_title = UiKit.title("", 20, Color(1, 0.9, 0.4))
 	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	banner_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bv.add_child(banner_title)
 	banner_body = UiKit.wrap_label("", 15, UiKit.TEXT, 380)
 	banner_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -759,7 +758,13 @@ func _celebrate(e: Dictionary) -> void:
 			rn.append(sim.db.item_name(str(rr["outputs"].keys()[0])))
 		body.append("Nuevas recetas: " + ", ".join(rn))
 	banner_body.custom_minimum_size.x = clampf(size.x - 70.0, 120.0, 380.0)
-	banner_title.custom_minimum_size.x = banner_body.custom_minimum_size.x
+	# el título en una línea: se reduce la letra si no cabe
+	var tw_max := banner_body.custom_minimum_size.x
+	var tfs := 20
+	var ttxt := "¡Fase %d desbloqueada!" % (int(e["phase"]) + 1)
+	while tfs > 11 and UiKit.title_font().get_string_size(ttxt, HORIZONTAL_ALIGNMENT_LEFT, -1, tfs).x > tw_max:
+		tfs -= 1
+	banner_title.add_theme_font_size_override("font_size", tfs)
 	banner_title.text = "¡Fase %d desbloqueada!" % (int(e["phase"]) + 1)
 	banner_body.text = "\n".join(body) if body.size() > 0 else "Sigue ampliando la fábrica."
 	banner.visible = true
