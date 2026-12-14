@@ -25,7 +25,89 @@ jobs:
       - name: Comprobar equilibrio de datos
         run: python3 tools/balance.py --informe docs/EQUILIBRIO.md | head -40
 
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar Godot
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          V="${GODOT_VERSION}-${GODOT_CHANNEL}"
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${V}/Godot_v${V}_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Descargar GUT (MIT)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          TAG=$(gh api repos/bitwes/Gut/releases/latest --jq .tag_name)
+          echo "GUT $TAG"
+          curl -fsSL -o gut.tgz "https://github.com/bitwes/Gut/archive/refs/tags/${TAG}.tar.gz"
+          mkdir gut-src && tar xzf gut.tgz -C gut-src --strip-components=1
+          mkdir -p addons && cp -r gut-src/addons/gut addons/gut
+          echo "$TAG" > gut_version.txt
+
+      - name: Importar proyecto
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          godot --headless --import 2>&1 | tail -40 || true
+
+      - name: Tests GUT
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          godot --headless -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json 2>&1 | tee gut.log | tail -150 || true
+
+      - name: Equilibrio de datos
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          python3 tools/balance.py --informe docs/EQUILIBRIO.md | head -12
+
+      - name: Humo, rendimiento y capturas
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          if [ -f tools/smoke.gd ]; then
+            sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null 2>&1 || true
+            mkdir -p shots
+            xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s res://tools/smoke.gd 2>&1 | tee smoke.log | tail -120 || true
+          else
+            echo "sin tools/smoke.gd todavía"
+          fi
+
+      - name: Publicar informe en Releases
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Informe de la comprobación. Commit ${GITHUB_SHA}, ejecución ${GITHUB_RUN_NUMBER}."
+            echo
+            echo "GUT: $(cat gut_version.txt 2>/dev/null)"
+            echo
+            echo '## Resumen de tests'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' gut.log 2>/dev/null | grep -E "^\s*(Totals|Scripts|Tests|Passing|Failing|Risky|Pending|Asserts|Time|Errors|---)|FAILED|\[Failed\]|Failed|Parse Error|SCRIPT ERROR|ERROR" | head -80
+            echo '```'
+            echo '## Registro del humo y del rendimiento'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | tail -60
+            echo '```'
+            echo '## Cola del registro completo'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' ci.log | tail -c 40000
+            echo '```'
+          } > report.md
+          ASSETS=""
+          for f in gut.log smoke.log shots/*.png; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
+          gh release delete ci-informe --cleanup-tag -y >/dev/null 2>&1 || true
+          gh release create ci-informe $ASSETS --title "Informe CI (ejecución ${GITHUB_RUN_NUMBER})" --notes-file report.md --prerelease --target "$GITHUB_SHA" || true
+
   build:
+    if: contains(github.event.head_commit.message, '[apk]')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
