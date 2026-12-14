@@ -9,8 +9,9 @@
 - Clave de firma generada fuera del repositorio.
 
 ## Pendiente (paso 0)
-- El usuario debe crear los 3 secretos de GitHub (ver abajo) y confirmar que el APK se instala.
-- Primera compilación sin verificar: no se pueden leer los logs de Actions desde la sesión de Claude.
+- Confirmar que el APK se instala en el móvil.
+- Primera compilación sin verificar. Los logs de Actions no se leen desde la sesión; se usa el registro en Releases.
+- Secretos de firma creados por el usuario (14-dic-2026); copia de seguridad en su Drive.
 
 ## Pendiente (siguientes pasos)
 Ver sección 8 de `juego_fabricas_prompt.md`: 1 datos JSON y script de equilibrio; 2 cuadrícula/minero/cinta/fundidora/constructor con GUT; 3 Base, energía, guardado; 4 fases 1–3; 5 fases 4–7; 6 interfaz/tutorial/sonido/rendimiento; 7 APK final e instrucciones.
@@ -23,7 +24,8 @@ Ver sección 8 de `juego_fabricas_prompt.md`: 1 datos JSON y script de equilibri
 ## Decisiones
 - Nombre provisional del juego: **Lumen** (se puede cambiar sin afectar al paquete).
 - Paquete fijo: `com.marc21rgb.fabricas` (elegido por el usuario).
-- Godot **4.6.2** fijado en `GODOT_VERSION` del flujo. Desvío de la especificación (4.8): desde la sesión solo se pudo confirmar la serie 4.6; subir la versión es cambiar esa variable y probar.
+- Godot **4.8** (estable del 10-dic-2026, confirmada por búsqueda web) fijado en `GODOT_VERSION` del flujo. Los requisitos de SDK/NDK de Android para 4.8 no se han podido confirmar: el flujo usa NDK 28.1 y build-tools 35.0.1 (los de 4.6); si falla, mirar el registro.
+- Registro de fallos: si la compilación falla, el flujo publica un prerelease `fallo-buildN` con el registro adjunto y las últimas líneas en las notas. Se lee con `gh api repos/marc21-rgb/Juego-automatizaci-n/releases`.
 - Render GL Compatibility (mejor compatibilidad y rendimiento en gama media), orientación horizontal.
 - Si faltan secretos el flujo falla a propósito: nunca se firma con clave de depuración, porque cambiar de firma obliga a desinstalar y pierde la partida.
 - `versionCode` = 100 + nº de ejecución, siempre creciente.

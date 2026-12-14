@@ -10,7 +10,7 @@ permissions:
 
 env:
   # Única fuente de verdad de la versión de Godot. Cambiar aquí para actualizar.
-  GODOT_VERSION: "4.6.2"
+  GODOT_VERSION: "4.8"
   GODOT_CHANNEL: "stable"
   ANDROID_PLATFORM: "android-35"
   ANDROID_BUILD_TOOLS: "35.0.1"
@@ -29,6 +29,7 @@ jobs:
           PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           AL: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           if [ -z "$KS" ] || [ -z "$PW" ] || [ -z "$AL" ]; then
             echo "::error::Faltan secretos de firma (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS). No se firma con claves de depuración para no romper las actualizaciones."
             exit 1
@@ -41,6 +42,7 @@ jobs:
 
       - name: Instalar Android SDK y NDK
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
           echo "SDK en $SDK"
           SDKM="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
@@ -51,6 +53,7 @@ jobs:
 
       - name: Descargar Godot y plantillas de exportación
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           V="${GODOT_VERSION}-${GODOT_CHANNEL}"
           BASE="https://github.com/godotengine/godot/releases/download/${V}"
           curl -fsSL -o godot.zip "${BASE}/Godot_v${V}_linux.x86_64.zip"
@@ -65,8 +68,9 @@ jobs:
 
       - name: Configurar editor para Android
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           mkdir -p "$HOME/.config/godot"
-          MAJMIN="${GODOT_VERSION%.*}"
+          MAJMIN="$(echo "$GODOT_VERSION" | cut -d. -f1,2)"
           cat > "$HOME/.config/godot/editor_settings-${MAJMIN}.tres" <<EOT
           [gd_resource type="EditorSettings" format=3]
 
@@ -77,6 +81,7 @@ jobs:
 
       - name: Versión de la app
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           # versionCode siempre creciente para que Android acepte actualizaciones
           CODE=$(( 100 + GITHUB_RUN_NUMBER ))
           NAME=$(grep -oP '^config/version="\K[^"]+' project.godot)
@@ -91,6 +96,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           echo "$KS_B64" | base64 -d > release.keystore
           mkdir -p build
           godot --headless --import || true
@@ -100,6 +106,7 @@ jobs:
 
       - name: Verificar firma del APK
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           BT="${ANDROID_SDK_PATH}/build-tools/${ANDROID_BUILD_TOOLS}"
           "$BT/apksigner" verify --print-certs build/lumen.apk | tee cert.txt
           grep -m1 "SHA-256 digest" cert.txt || true
@@ -113,9 +120,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
           TAG="v${APP_VERSION}-build${GITHUB_RUN_NUMBER}"
           cp build/lumen.apk "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}.apk"
           gh release create "$TAG" "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}.apk" \
             --title "Lumen ${APP_VERSION} (compilación ${GITHUB_RUN_NUMBER})" \
             --notes "APK firmado con la clave definitiva. Instálalo encima de la versión anterior para conservar la partida." \
             --prerelease --target "$GITHUB_SHA"
+
+      - name: Guardar registro del fallo en Releases
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 2
+          tail -c 60000 ci.log > ci-tail.log || echo "sin registro" > ci-tail.log
+          { echo "Registro del fallo (últimas líneas). Ejecución ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}."; echo; echo '```'; tail -n 150 ci-tail.log; echo '```'; } > notes.md
+          gh release create "fallo-build${GITHUB_RUN_NUMBER}" ci.log \
+            --title "FALLO compilación ${GITHUB_RUN_NUMBER}" --notes-file notes.md \
+            --prerelease --target "$GITHUB_SHA" || true
