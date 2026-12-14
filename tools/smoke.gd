@@ -124,5 +124,30 @@ func _process(_delta: float) -> bool:
 			_shot("11_escenario_lejos")
 			print("SMOKE render lejos: llamadas de dibujo=%d, primitivas=%d, tiempo de proceso=%.1f ms" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 			print("SMOKE fps en xvfb (software, no es un movil): %d" % Engine.get_frames_per_second())
-			quit(0)
+			main.view.zoom = 1.0
+			main.view.focus_tile(Vector2i(45, 60))
+	# ventanas de medida: tiempo de proceso por fotograma (CPU), en reposo con la fábrica funcionando
+	if frame >= 240 and frame < 360:
+		samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	if frame == 360:
+		_report("normal")
+		main.view.zoom = 0.4
+		main.view.apply_camera()
+	if frame >= 380 and frame < 500:
+		samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+	if frame == 500:
+		_report("lejos")
+		print("SMOKE memoria: estatica=%.1f MB, objetos=%d, nodos=%d, recursos=%d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
+		quit(0)
 	return false
+
+var samples: Array = []
+
+func _report(label: String) -> void:
+	samples.sort()
+	var tot := 0.0
+	for v in samples:
+		tot += float(v)
+	var n := samples.size()
+	print("SMOKE fotograma %s: media=%.1f ms p95=%.1f ms max=%.1f ms (%d fotogramas, CPU del runner, no movil); llamadas=%d" % [label, tot / maxf(n, 1), float(samples[int(n * 0.95)]), float(samples[n - 1]), n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	samples = []
