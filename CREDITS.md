@@ -1,5 +1,11 @@
 # Créditos y licencias
 
-- Motor: [Godot Engine](https://godotengine.org) — licencia MIT.
-- Icono (`icon.svg`) y gráficos: propios.
-- (Se añadirá GUT, MIT, en el paso 2.)
+| Recurso | Autor | Licencia | Origen / uso |
+|---|---|---|---|
+| Godot Engine 4.8 | Godot Engine contributors | MIT | https://godotengine.org · motor del juego |
+| GUT (Godot Unit Test) 9.6 | bitwes | MIT | https://github.com/bitwes/Gut · solo para tests en CI; no va en el APK |
+| Música y efectos de sonido | Obra propia (generados con `tools/make_audio.py`) | Propia del proyecto | `assets/audio/*.wav`; sin muestras de terceros |
+| Icono, gráficos y formas de los objetos | Obra propia (dibujados por código y shaders) | Propia del proyecto | `icon.svg`, `scripts/view/` |
+| Tipografía | Fuente por defecto de Godot (Open Sans) | OFL / MIT con el motor | Incluida en Godot |
+
+No se usan packs gráficos ni de audio de terceros.
