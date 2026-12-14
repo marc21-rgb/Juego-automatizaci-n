@@ -14,6 +14,19 @@
 - Resultado: 0 errores, duración estimada 12 h 01 min con fases cada vez más largas.
 - Ajustadas las entregas de las fases 3–7 y los nodos de hierro y carbón (ver `docs/CAMBIOS_EQUILIBRIO.md`).
 
+## Hecho (pasos 2-6, encargo "terminar el juego", 14-dic-2026)
+- Núcleo `scripts/sim/` (Sim sin nodos, SimRunner en hilo a 10 ticks/s), datos en `data/*.json`, 40 objetivos cortos, 8 mejoras (1 de 3 por fase).
+- Vista `scripts/view/` (isométrica y cenital, cintas con interpolación en MultiMesh, luz, efectos), entrada táctil (pellizco, arrastre, trazado de cintas, copiar/pegar, demoler, deshacer).
+- Interfaz `scripts/ui/` (objetivo+tutorial, energía, menú de construcción, panel de máquina con recetas, almacén y fabricación manual, libro de recetas con calculadora, mejoras, menú, resumen de producción, depuración solo en compilación de prueba).
+- Audio propio (`tools/make_audio.py` -> `assets/audio/*.wav`): 4 capas de música que se suman por fase y 12 efectos.
+- Guardado JSON en `user://` (3 ranuras, autoguardado cada minuto y al salir/pausar, ranuras separadas en la compilación de prueba).
+- CI: tests GUT, equilibrio, prueba de humo con 556 edificios y ~3900 objetos de cinta (8 ms por tick en el runner), 11 capturas en Releases (`ci-informe`).
+
+## Estado de las comprobaciones (se actualiza en cada ejecución)
+- Tests GUT: ver `ci-informe` (última: 36/37, el que falló era copiar/pegar y se corrigió).
+- Prueba de humo: la escena principal arranca sin errores de script en el runner; falta comprobar en móvil.
+- Pendiente de comprobar en móvil real: rendimiento, táctil, sonido, tamaño de botones.
+
 ## Pendiente (paso 0)
 - (Paso 0 terminado: la compilación 3 se instaló y arrancó en el móvil del usuario.)
 - Primera compilación sin verificar. Los logs de Actions no se leen desde la sesión; se usa el registro en Releases.
