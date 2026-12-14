@@ -1,0 +1,13 @@
+{
+  "_nota": "Supuestos del jugador para estimar la duración. Se ajustan al probar el juego real.",
+  "efficiency": 0.5,
+  "build_machines_per_hour": 20,
+  "belt_tiles_per_machine": 8,
+  "overhead_min_per_phase": 15,
+  "initial_machines": 1,
+  "target_total_hours": [
+    10,
+    20
+  ],
+  "max_buildings_target": 500
+}

@@ -1,0 +1,252 @@
+{
+  "_nota": "Potencias en MW, tasas por minuto a pureza x1. Las cintas cuestan lo indicado por cada 2 casillas.",
+  "buildings": [
+    {
+      "id": "base",
+      "name": "Base",
+      "phase": 0,
+      "kind": "base",
+      "cost": {},
+      "power_use": 0
+    },
+    {
+      "id": "miner_mk1",
+      "name": "Minero Mk1",
+      "phase": 0,
+      "kind": "extractor",
+      "cost": {
+        "plate": 10,
+        "rod": 5
+      },
+      "power_use": 5,
+      "rate": 30,
+      "extracts": [
+        "iron_ore",
+        "copper_ore",
+        "stone",
+        "coal"
+      ]
+    },
+    {
+      "id": "smelter",
+      "name": "Fundidora",
+      "phase": 0,
+      "kind": "processor",
+      "cost": {
+        "rod": 8
+      },
+      "power_use": 4,
+      "inputs": 1
+    },
+    {
+      "id": "constructor",
+      "name": "Constructor",
+      "phase": 0,
+      "kind": "processor",
+      "cost": {
+        "plate": 8,
+        "rod": 4
+      },
+      "power_use": 4,
+      "inputs": 1
+    },
+    {
+      "id": "burner",
+      "name": "Quemador",
+      "phase": 0,
+      "kind": "generator",
+      "cost": {
+        "plate": 10
+      },
+      "power_gen": 20,
+      "fuel": {
+        "wood": 2
+      }
+    },
+    {
+      "id": "woodcutter",
+      "name": "Leñador",
+      "phase": 0,
+      "kind": "extractor",
+      "cost": {
+        "plate": 5,
+        "rod": 5
+      },
+      "power_use": 0,
+      "rate": 15,
+      "extracts": [
+        "wood"
+      ],
+      "nota": "Junto a árboles que no se agotan; la pureza no cuenta."
+    },
+    {
+      "id": "belt_mk1",
+      "name": "Cinta Mk1",
+      "phase": 0,
+      "kind": "belt",
+      "cost": {
+        "plate": 1
+      },
+      "rate": 60,
+      "tiles": 2
+    },
+    {
+      "id": "splitter",
+      "name": "Divisor",
+      "phase": 1,
+      "kind": "logistics",
+      "cost": {
+        "plate": 4
+      }
+    },
+    {
+      "id": "merger",
+      "name": "Fusionador",
+      "phase": 1,
+      "kind": "logistics",
+      "cost": {
+        "plate": 4
+      }
+    },
+    {
+      "id": "bridge",
+      "name": "Puente",
+      "phase": 1,
+      "kind": "logistics",
+      "cost": {
+        "plate": 4
+      }
+    },
+    {
+      "id": "storage",
+      "name": "Almacén",
+      "phase": 1,
+      "kind": "logistics",
+      "cost": {
+        "plate": 4
+      }
+    },
+    {
+      "id": "assembler",
+      "name": "Ensambladora",
+      "phase": 2,
+      "kind": "processor",
+      "cost": {
+        "plate": 10,
+        "cable": 20,
+        "concrete": 10
+      },
+      "power_use": 15,
+      "inputs": 2
+    },
+    {
+      "id": "belt_mk2",
+      "name": "Cinta Mk2",
+      "phase": 2,
+      "kind": "belt",
+      "cost": {
+        "reinforced_plate": 1
+      },
+      "rate": 120,
+      "tiles": 2
+    },
+    {
+      "id": "coal_generator",
+      "name": "Generador de carbón",
+      "phase": 3,
+      "kind": "generator",
+      "cost": {
+        "reinforced_plate": 10,
+        "rotor": 10,
+        "cable": 30
+      },
+      "power_gen": 75,
+      "fuel": {
+        "coal": 15
+      }
+    },
+    {
+      "id": "steel_foundry",
+      "name": "Fundición de acero",
+      "phase": 3,
+      "kind": "processor",
+      "cost": {
+        "rotor": 10,
+        "reinforced_plate": 10,
+        "concrete": 20
+      },
+      "power_use": 16,
+      "inputs": 2
+    },
+    {
+      "id": "miner_mk2",
+      "name": "Minero Mk2",
+      "phase": 4,
+      "kind": "extractor",
+      "cost": {
+        "reinforced_plate": 10,
+        "pipe": 20
+      },
+      "power_use": 12,
+      "rate": 60,
+      "extracts": [
+        "iron_ore",
+        "copper_ore",
+        "stone",
+        "coal"
+      ]
+    },
+    {
+      "id": "oil_extractor",
+      "name": "Extractor de petróleo",
+      "phase": 5,
+      "kind": "extractor",
+      "cost": {
+        "motor": 10,
+        "beam": 20
+      },
+      "power_use": 40,
+      "rate": 60,
+      "extracts": [
+        "oil"
+      ]
+    },
+    {
+      "id": "refinery",
+      "name": "Refinería",
+      "phase": 5,
+      "kind": "processor",
+      "cost": {
+        "motor": 10,
+        "pipe": 20,
+        "concrete": 30
+      },
+      "power_use": 30,
+      "inputs": 1
+    },
+    {
+      "id": "belt_mk3",
+      "name": "Cinta Mk3",
+      "phase": 5,
+      "kind": "belt",
+      "cost": {
+        "pipe": 1
+      },
+      "rate": 270,
+      "tiles": 2
+    },
+    {
+      "id": "fabricator",
+      "name": "Fabricante",
+      "phase": 6,
+      "kind": "processor",
+      "cost": {
+        "modular_frame": 10,
+        "motor": 20,
+        "plastic": 50
+      },
+      "power_use": 55,
+      "inputs": 4
+    }
+  ]
+}

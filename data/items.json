@@ -1,0 +1,208 @@
+{
+  "_nota": "level: 0 recurso, 1 material, 2 pieza básica, 3 componente, 4 avanzado, 5 final. Color y forma identifican cada objeto.",
+  "items": [
+    {
+      "id": "iron_ore",
+      "name": "Mineral de hierro",
+      "level": 0,
+      "color": "#6ea8ff",
+      "shape": "square",
+      "raw": true
+    },
+    {
+      "id": "copper_ore",
+      "name": "Mineral de cobre",
+      "level": 0,
+      "color": "#ff9a3d",
+      "shape": "circle",
+      "raw": true
+    },
+    {
+      "id": "stone",
+      "name": "Piedra",
+      "level": 0,
+      "color": "#aab4c8",
+      "shape": "hexagon",
+      "raw": true
+    },
+    {
+      "id": "wood",
+      "name": "Madera",
+      "level": 0,
+      "color": "#7ddc6a",
+      "shape": "triangle",
+      "raw": true
+    },
+    {
+      "id": "coal",
+      "name": "Carbón",
+      "level": 0,
+      "color": "#ff4d8d",
+      "shape": "diamond",
+      "raw": true
+    },
+    {
+      "id": "oil",
+      "name": "Petróleo",
+      "level": 0,
+      "color": "#b46bff",
+      "shape": "drop",
+      "raw": true
+    },
+    {
+      "id": "iron_ingot",
+      "name": "Lingote de hierro",
+      "level": 1,
+      "color": "#6ea8ff",
+      "shape": "bar"
+    },
+    {
+      "id": "copper_ingot",
+      "name": "Lingote de cobre",
+      "level": 1,
+      "color": "#ff9a3d",
+      "shape": "bar"
+    },
+    {
+      "id": "steel_ingot",
+      "name": "Lingote de acero",
+      "level": 1,
+      "color": "#e8f1ff",
+      "shape": "bar"
+    },
+    {
+      "id": "plastic",
+      "name": "Plástico",
+      "level": 1,
+      "color": "#3de0ff",
+      "shape": "pentagon"
+    },
+    {
+      "id": "rubber",
+      "name": "Goma",
+      "level": 1,
+      "color": "#ffd23d",
+      "shape": "ring"
+    },
+    {
+      "id": "plate",
+      "name": "Placa",
+      "level": 2,
+      "color": "#6ea8ff",
+      "shape": "plate"
+    },
+    {
+      "id": "rod",
+      "name": "Varilla",
+      "level": 2,
+      "color": "#6ea8ff",
+      "shape": "line"
+    },
+    {
+      "id": "screw",
+      "name": "Tornillo",
+      "level": 2,
+      "color": "#6ea8ff",
+      "shape": "cross"
+    },
+    {
+      "id": "wire",
+      "name": "Alambre",
+      "level": 2,
+      "color": "#ff9a3d",
+      "shape": "zigzag"
+    },
+    {
+      "id": "cable",
+      "name": "Cable",
+      "level": 2,
+      "color": "#ff9a3d",
+      "shape": "cable"
+    },
+    {
+      "id": "concrete",
+      "name": "Hormigón",
+      "level": 2,
+      "color": "#aab4c8",
+      "shape": "block"
+    },
+    {
+      "id": "beam",
+      "name": "Viga",
+      "level": 2,
+      "color": "#e8f1ff",
+      "shape": "ibeam"
+    },
+    {
+      "id": "pipe",
+      "name": "Tubo",
+      "level": 2,
+      "color": "#e8f1ff",
+      "shape": "tube"
+    },
+    {
+      "id": "reinforced_plate",
+      "name": "Placa reforzada",
+      "level": 3,
+      "color": "#6ea8ff",
+      "shape": "plate_x"
+    },
+    {
+      "id": "rotor",
+      "name": "Rotor",
+      "level": 3,
+      "color": "#6ea8ff",
+      "shape": "gear"
+    },
+    {
+      "id": "modular_frame",
+      "name": "Marco modular",
+      "level": 3,
+      "color": "#6ea8ff",
+      "shape": "frame"
+    },
+    {
+      "id": "stator",
+      "name": "Estátor",
+      "level": 3,
+      "color": "#ff9a3d",
+      "shape": "coil"
+    },
+    {
+      "id": "circuit",
+      "name": "Circuito",
+      "level": 3,
+      "color": "#3de0ff",
+      "shape": "chip"
+    },
+    {
+      "id": "motor",
+      "name": "Motor",
+      "level": 4,
+      "color": "#ffd23d",
+      "shape": "motor"
+    },
+    {
+      "id": "computer",
+      "name": "Ordenador",
+      "level": 4,
+      "color": "#3de0ff",
+      "shape": "monitor"
+    },
+    {
+      "id": "heavy_frame",
+      "name": "Marco pesado",
+      "level": 4,
+      "color": "#e8f1ff",
+      "shape": "heavy_frame"
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "level": 5,
+      "color": "#ffffff",
+      "shape": "portal",
+      "final": true
+    }
+  ]
+}

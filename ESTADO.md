@@ -1,12 +1,18 @@
 # Estado del proyecto
 
-Última actualización: paso 0 COMPLETADO (14-dic-2026). Siguiente: paso 1.
+Última actualización: paso 1 completado a falta de tu OK (14-dic-2026). Siguiente: paso 2.
 
 ## Hecho
 - Proyecto Godot mínimo (`project.godot`, `scenes/main.tscn`, pantalla de arranque con cuadrícula tenue).
 - `export_presets.cfg` Android (arm64, sin Gradle, `com.marc21rgb.fabricas`).
 - GitHub Actions (`.github/workflows/android.yml`): compila, firma, verifica la firma y publica el APK como prerelease en Releases.
 - Clave de firma generada fuera del repositorio.
+
+## Hecho (paso 1)
+- `data/*.json`: items, buildings, recipes, milestones, map, start, balance_model.
+- `tools/balance.py` (Python, solo biblioteca estándar): integridad, obtenibilidad, bloqueos, mapa y duración. Informe en `docs/EQUILIBRIO.md`; cambios y motivos en `docs/CAMBIOS_EQUILIBRIO.md`. Se ejecuta también en Actions (job `equilibrio`).
+- Resultado: 0 errores, duración estimada 12 h 01 min con fases cada vez más largas.
+- Ajustadas las entregas de las fases 3–7 y los nodos de hierro y carbón (ver `docs/CAMBIOS_EQUILIBRIO.md`).
 
 ## Pendiente (paso 0)
 - (Paso 0 terminado: la compilación 3 se instaló y arrancó en el móvil del usuario.)
@@ -30,6 +36,9 @@ Ver sección 8 de `juego_fabricas_prompt.md`: 1 datos JSON y script de equilibri
 - Si faltan secretos el flujo falla a propósito: nunca se firma con clave de depuración, porque cambiar de firma obliga a desinstalar y pierde la partida.
 - `versionCode` = 100 + nº de ejecución, siempre creciente.
 - Android: el registro de desarrollador es obligatorio desde 30-sep-2026 solo en Brasil, Indonesia, Singapur y Tailandia; en 2027 se amplía. En España/Latinoamérica (salvo Brasil) se puede instalar con el flujo avanzado. Revisar la norma antes de la versión final.
+
+- La Base solo acepta entregas por cinta (decisión del paso 1).
+- El modelo de duración limita el crecimiento a 500 edificios; a partir de ahí hay que mejorar, no ampliar.
 
 ## Fallos conocidos
 - Compilación 2 falló por falta de ETC2/ASTC (corregido en compilación 3).

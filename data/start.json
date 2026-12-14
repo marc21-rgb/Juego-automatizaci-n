@@ -1,0 +1,32 @@
+{
+  "inventory": {
+    "plate": 50,
+    "rod": 50
+  },
+  "manual": {
+    "gather_per_min": 10,
+    "gatherable": [
+      "iron_ore",
+      "copper_ore",
+      "stone",
+      "wood",
+      "coal"
+    ],
+    "craft_speed_factor": 0.1,
+    "craft_machines": [
+      "smelter",
+      "constructor"
+    ],
+    "nota": "Recolección y fabricación manual lentas: evitan el bloqueo. La Base solo admite entregas por cinta."
+  },
+  "minimal_phase0_line": {
+    "buildings": {
+      "woodcutter": 1,
+      "burner": 1,
+      "miner_mk1": 1,
+      "smelter": 1,
+      "constructor": 1
+    },
+    "belt_tiles": 16
+  }
+}

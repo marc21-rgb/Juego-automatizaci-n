@@ -1,0 +1,81 @@
+{
+  "size": 200,
+  "base": [
+    100,
+    100
+  ],
+  "purity": {
+    "low": {
+      "mult": 0.5,
+      "weight": 0.3
+    },
+    "normal": {
+      "mult": 1.0,
+      "weight": 0.5
+    },
+    "high": {
+      "mult": 2.0,
+      "weight": 0.2
+    }
+  },
+  "nodes": [
+    {
+      "resource": "iron_ore",
+      "count": 16,
+      "min_dist": 6,
+      "max_dist": 30,
+      "guaranteed": {
+        "high": 1,
+        "normal": 2
+      }
+    },
+    {
+      "resource": "wood",
+      "count": 14,
+      "min_dist": 6,
+      "max_dist": 30,
+      "nota": "Bosques; no se agotan."
+    },
+    {
+      "resource": "copper_ore",
+      "count": 10,
+      "min_dist": 30,
+      "max_dist": 65,
+      "guaranteed": {
+        "high": 1,
+        "normal": 2
+      }
+    },
+    {
+      "resource": "stone",
+      "count": 10,
+      "min_dist": 30,
+      "max_dist": 65,
+      "guaranteed": {
+        "high": 1,
+        "normal": 2
+      }
+    },
+    {
+      "resource": "coal",
+      "count": 16,
+      "min_dist": 65,
+      "max_dist": 90,
+      "guaranteed": {
+        "high": 1,
+        "normal": 2
+      }
+    },
+    {
+      "resource": "oil",
+      "count": 8,
+      "min_dist": 88,
+      "max_dist": 99,
+      "guaranteed": {
+        "high": 1,
+        "normal": 2
+      }
+    }
+  ],
+  "nota": "Distancia = máx(|dx|,|dy|) en casillas desde la Base. Los yacimientos son infinitos."
+}

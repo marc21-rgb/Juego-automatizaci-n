@@ -1,0 +1,82 @@
+{
+  "_nota": "Entregas a la Base. Completar la fase N desbloquea la N+1 (la 7 abre el Portal).",
+  "milestones": [
+    {
+      "phase": 0,
+      "delivery": {
+        "plate": 50,
+        "rod": 50
+      },
+      "unlocks": "phase_1",
+      "nombre": "Fase 1"
+    },
+    {
+      "phase": 1,
+      "delivery": {
+        "plate": 100,
+        "screw": 200,
+        "cable": 100,
+        "concrete": 100
+      },
+      "unlocks": "phase_2",
+      "nombre": "Fase 2"
+    },
+    {
+      "phase": 2,
+      "delivery": {
+        "reinforced_plate": 50,
+        "rotor": 40
+      },
+      "unlocks": "phase_3",
+      "nombre": "Fase 3"
+    },
+    {
+      "phase": 3,
+      "delivery": {
+        "beam": 250,
+        "pipe": 250,
+        "modular_frame": 60
+      },
+      "unlocks": "phase_4",
+      "nombre": "Fase 4"
+    },
+    {
+      "phase": 4,
+      "delivery": {
+        "motor": 120,
+        "modular_frame": 120
+      },
+      "unlocks": "phase_5",
+      "nombre": "Fase 5"
+    },
+    {
+      "phase": 5,
+      "delivery": {
+        "circuit": 1000,
+        "rubber": 1500,
+        "plastic": 1500
+      },
+      "unlocks": "phase_6",
+      "nombre": "Fase 6"
+    },
+    {
+      "phase": 6,
+      "delivery": {
+        "computer": 200,
+        "heavy_frame": 100
+      },
+      "unlocks": "phase_7",
+      "nombre": "Fase 7"
+    },
+    {
+      "phase": 7,
+      "delivery": {
+        "motor": 400,
+        "computer": 300,
+        "heavy_frame": 200
+      },
+      "unlocks": "portal",
+      "nombre": "Portal: victoria y modo libre"
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+  "_nota": "Cantidades por minuto con la máquina al 100 % de eficiencia.",
+  "recipes": [
+    {
+      "id": "smelt_iron",
+      "phase": 0,
+      "machine": "smelter",
+      "inputs": {
+        "iron_ore": 30
+      },
+      "outputs": {
+        "iron_ingot": 30
+      }
+    },
+    {
+      "id": "plate",
+      "phase": 0,
+      "machine": "constructor",
+      "inputs": {
+        "iron_ingot": 30
+      },
+      "outputs": {
+        "plate": 20
+      }
+    },
+    {
+      "id": "rod",
+      "phase": 0,
+      "machine": "constructor",
+      "inputs": {
+        "iron_ingot": 15
+      },
+      "outputs": {
+        "rod": 15
+      }
+    },
+    {
+      "id": "smelt_copper",
+      "phase": 1,
+      "machine": "smelter",
+      "inputs": {
+        "copper_ore": 30
+      },
+      "outputs": {
+        "copper_ingot": 30
+      }
+    },
+    {
+      "id": "screw",
+      "phase": 1,
+      "machine": "constructor",
+      "inputs": {
+        "rod": 10
+      },
+      "outputs": {
+        "screw": 40
+      }
+    },
+    {
+      "id": "wire",
+      "phase": 1,
+      "machine": "constructor",
+      "inputs": {
+        "copper_ingot": 15
+      },
+      "outputs": {
+        "wire": 30
+      }
+    },
+    {
+      "id": "cable",
+      "phase": 1,
+      "machine": "constructor",
+      "inputs": {
+        "wire": 60
+      },
+      "outputs": {
+        "cable": 30
+      }
+    },
+    {
+      "id": "concrete",
+      "phase": 1,
+      "machine": "constructor",
+      "inputs": {
+        "stone": 45
+      },
+      "outputs": {
+        "concrete": 15
+      }
+    },
+    {
+      "id": "reinforced_plate",
+      "phase": 2,
+      "machine": "assembler",
+      "inputs": {
+        "plate": 30,
+        "screw": 60
+      },
+      "outputs": {
+        "reinforced_plate": 5
+      }
+    },
+    {
+      "id": "rotor",
+      "phase": 2,
+      "machine": "assembler",
+      "inputs": {
+        "rod": 20,
+        "screw": 100
+      },
+      "outputs": {
+        "rotor": 4
+      }
+    },
+    {
+      "id": "steel",
+      "phase": 3,
+      "machine": "steel_foundry",
+      "inputs": {
+        "iron_ore": 45,
+        "coal": 45
+      },
+      "outputs": {
+        "steel_ingot": 45
+      }
+    },
+    {
+      "id": "beam",
+      "phase": 3,
+      "machine": "constructor",
+      "inputs": {
+        "steel_ingot": 60
+      },
+      "outputs": {
+        "beam": 15
+      }
+    },
+    {
+      "id": "pipe",
+      "phase": 3,
+      "machine": "constructor",
+      "inputs": {
+        "steel_ingot": 30
+      },
+      "outputs": {
+        "pipe": 20
+      }
+    },
+    {
+      "id": "modular_frame",
+      "phase": 3,
+      "machine": "assembler",
+      "inputs": {
+        "reinforced_plate": 3,
+        "rod": 12
+      },
+      "outputs": {
+        "modular_frame": 2
+      }
+    },
+    {
+      "id": "stator",
+      "phase": 4,
+      "machine": "assembler",
+      "inputs": {
+        "pipe": 15,
+        "wire": 40
+      },
+      "outputs": {
+        "stator": 5
+      }
+    },
+    {
+      "id": "motor",
+      "phase": 4,
+      "machine": "assembler",
+      "inputs": {
+        "rotor": 10,
+        "stator": 10
+      },
+      "outputs": {
+        "motor": 5
+      }
+    },
+    {
+      "id": "plastic",
+      "phase": 5,
+      "machine": "refinery",
+      "inputs": {
+        "oil": 30
+      },
+      "outputs": {
+        "plastic": 20
+      }
+    },
+    {
+      "id": "rubber",
+      "phase": 5,
+      "machine": "refinery",
+      "inputs": {
+        "oil": 30
+      },
+      "outputs": {
+        "rubber": 20
+      }
+    },
+    {
+      "id": "circuit",
+      "phase": 5,
+      "machine": "assembler",
+      "inputs": {
+        "cable": 30,
+        "rubber": 15
+      },
+      "outputs": {
+        "circuit": 5
+      }
+    },
+    {
+      "id": "computer",
+      "phase": 6,
+      "machine": "fabricator",
+      "inputs": {
+        "circuit": 10,
+        "cable": 20,
+        "plastic": 18,
+        "screw": 50
+      },
+      "outputs": {
+        "computer": 2.5
+      }
+    },
+    {
+      "id": "heavy_frame",
+      "phase": 6,
+      "machine": "fabricator",
+      "inputs": {
+        "modular_frame": 10,
+        "pipe": 30,
+        "concrete": 40,
+        "beam": 10
+      },
+      "outputs": {
+        "heavy_frame": 2
+      }
+    }
+  ]
+}

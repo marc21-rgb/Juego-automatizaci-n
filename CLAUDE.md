@@ -17,3 +17,8 @@ Reglas permanentes (resumen de la especificación):
 - Cuando haya que esperar a GitHub Actions, no lo consultes en bucle: termina el turno, di qué estás esperando y cuándo debe avisarte el usuario para seguir.
 - No releas archivos ni repitas búsquedas sin necesidad.
 - Muestra solo las partes útiles de los registros.
+
+## Recursos de terceros (norma del usuario)
+- Se pueden usar librerías y packs gratuitos con licencia CC0 o MIT si mejoran el resultado y encajan con la estética.
+- Anótalos siempre en `CREDITS.md` (nombre, autor, licencia, origen).
+- Enseña una muestra al usuario antes de usarlos en todo el juego.
