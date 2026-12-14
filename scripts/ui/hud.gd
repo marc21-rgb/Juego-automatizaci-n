@@ -31,9 +31,9 @@ var obj_label: Label
 var obj_bar: ProgressBar
 var hint_label: Label
 var power_label: Label
-var top_right: HBoxContainer
+var top_right: HFlowContainer
 var jam_btn: Button
-var bottom_left: HBoxContainer
+var bottom_left: HFlowContainer
 var build_btn: Button
 var demo_btn: Button
 var copy_btn: Button
@@ -44,7 +44,7 @@ var rot_btn: Button
 var ok_btn: Button
 var cancel_btn: Button
 var build_menu: PanelContainer
-var cat_row: HBoxContainer
+var cat_row: HFlowContainer
 var cards_box: HBoxContainer
 var cur_cat: int = 0
 var card_buttons: Dictionary = {}
@@ -136,10 +136,12 @@ func _build() -> void:
 	ov.add_child(obj_bar)
 	hint_label = UiKit.wrap_label("", 12, UiKit.WARN, 310)
 	ov.add_child(hint_label)
-	top_right = HBoxContainer.new()
+	top_right = HFlowContainer.new()
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_right.add_theme_constant_override("separation", 6)
-	top_right.alignment = BoxContainer.ALIGNMENT_END
+	top_right.add_theme_constant_override("h_separation", 6)
+	top_right.add_theme_constant_override("v_separation", 6)
+	top_right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_right.alignment = FlowContainer.ALIGNMENT_END
 	top_right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(top_right)
 	var vista := UiKit.button("Vista")
@@ -194,8 +196,10 @@ func _build() -> void:
 	var bmv := VBoxContainer.new()
 	bmv.add_theme_constant_override("separation", 4)
 	build_menu.add_child(bmv)
-	cat_row = HBoxContainer.new()
-	cat_row.add_theme_constant_override("separation", 4)
+	cat_row = HFlowContainer.new()
+	cat_row.add_theme_constant_override("h_separation", 4)
+	cat_row.add_theme_constant_override("v_separation", 4)
+	cat_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bmv.add_child(cat_row)
 	var sc := ScrollContainer.new()
 	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -211,9 +215,11 @@ func _build() -> void:
 	bottom.add_theme_constant_override("h_separation", 6)
 	bottom.add_theme_constant_override("v_separation", 6)
 	vb.add_child(bottom)
-	bottom_left = HBoxContainer.new()
+	bottom_left = HFlowContainer.new()
 	bottom_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom_left.add_theme_constant_override("separation", 6)
+	bottom_left.add_theme_constant_override("h_separation", 6)
+	bottom_left.add_theme_constant_override("v_separation", 6)
+	bottom_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bottom.add_child(bottom_left)
 	build_btn = UiKit.button("Construir", 110, UiKit.NEON)
 	build_btn.pressed.connect(_toggle_build_menu)

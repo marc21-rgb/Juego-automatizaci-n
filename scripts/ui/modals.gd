@@ -119,7 +119,7 @@ func _fill_stock() -> void:
 	UiKit.clear(content)
 	_section("Existencias (se usan para construir)")
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = clampi(int((minf(get_viewport_rect().size.x - 24.0, 640.0) - 40.0) / 130.0), 1, 3)
 	grid.add_theme_constant_override("h_separation", 14)
 	content.add_child(grid)
 	var any := false
@@ -137,7 +137,7 @@ func _fill_stock() -> void:
 		content.add_child(UiKit.label("Vacío. Recoge a mano o entrega material por cinta.", 13, UiKit.DIM))
 	_section("Recoger a mano (10 por minuto, sin máquinas)")
 	var gcol := GridContainer.new()
-	gcol.columns = 3
+	gcol.columns = clampi(int((minf(get_viewport_rect().size.x - 24.0, 640.0) - 40.0) / 110.0), 1, 3)
 	content.add_child(gcol)
 	for res in sim.db.start["manual"]["gatherable"]:
 		var btn := UiKit.button(sim.db.item_name(str(res)), 0, UiKit.GOOD if sim.gather_item == res else Color(0, 0, 0, 0))
