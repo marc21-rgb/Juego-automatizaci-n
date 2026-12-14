@@ -134,7 +134,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           sleep 2
-          tail -c 60000 ci.log > ci-tail.log || echo "sin registro" > ci-tail.log
+          sed -i 's/\x1b\[[0-9;]*m//g' ci.log; tail -c 60000 ci.log > ci-tail.log || echo "sin registro" > ci-tail.log
           { echo "Registro del fallo (últimas líneas). Ejecución ${GITHUB_RUN_NUMBER}, commit ${GITHUB_SHA}."; echo; echo '```'; tail -n 150 ci-tail.log; echo '```'; } > notes.md
           gh release create "fallo-build${GITHUB_RUN_NUMBER}" ci.log \
             --title "FALLO compilación ${GITHUB_RUN_NUMBER}" --notes-file notes.md \
