@@ -83,6 +83,8 @@ var dirty_all: bool = true
 
 # --- luz y dibujado
 var light := PackedByteArray()
+var light_rgba := PackedByteArray()
+var reveal: bool = false
 var light_dirty: bool = true
 var iso: bool = true
 var iso_changed: bool = false
@@ -1348,7 +1350,7 @@ func update_light() -> void:
 	var lm := 1.0 + float(mult["light"])
 	for b in bld_list:
 		var bd: Dictionary = db.buildings[b.type]
-		var c := b.center_grid()
+		var c: Vector2 = b.center_grid()
 		if b.type == "base":
 			_stamp_light(c.x, c.y, float(bd["light"]) * lm * (1.0 + 0.1 * phase), 1.0)
 		elif bd["kind"] == "generator":
@@ -1361,6 +1363,17 @@ func update_light() -> void:
 		for t in belt_tiles:
 			if b_flow[t] > 0.3:
 				_stamp_light(float(t % N) + 0.5, float(t / N) + 0.5, 2.0 * lm, 0.7)
+	if reveal:
+		light.fill(255)
+	if light_rgba.size() != N * N * 4:
+		light_rgba.resize(N * N * 4)
+	for t in range(N * N):
+		var a := 232 - int(float(light[t]) * 0.86)
+		var o := t * 4
+		light_rgba[o] = 4
+		light_rgba[o + 1] = 8
+		light_rgba[o + 2] = 18
+		light_rgba[o + 3] = a
 	light_dirty = false
 
 # =====================================================================
@@ -1441,7 +1454,7 @@ func fill_render() -> void:
 			break
 		if not (b.active or (b.running and b.type != "storage")):
 			continue
-		var cg := b.center_grid()
+		var cg: Vector2 = b.center_grid()
 		var gx2 := 0.0
 		var gy2 := 0.0
 		var sc := float(b.size)

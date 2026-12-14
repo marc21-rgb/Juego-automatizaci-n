@@ -1,0 +1,1062 @@
+class_name WorldView
+extends Node2D
+## Dibujado del mundo (isométrico o cenital), cámara y entrada táctil.
+## Lo estático se dibuja en trozos (chunks) que solo se redibujan al editar.
+
+signal sim_event(e: Dictionary)
+signal message(text: String, kind: String)
+signal selection_changed
+signal tool_changed
+signal view_changed
+
+enum Tool { NONE, BUILD, BELT, DEMOLISH, COPY, PASTE }
+
+const BG := Color(0.02, 0.035, 0.075)
+const NEON := Color(0.24, 0.88, 1.0)
+const GOOD := Color(0.25, 1.0, 0.6)
+const BAD := Color(1.0, 0.3, 0.35)
+const TIER_COL := [Color.WHITE, Color(0.24, 0.8, 1.0), Color(0.45, 1.0, 0.55), Color(1.0, 0.45, 0.85), Color(0.7, 0.55, 1.0), Color(0.7, 0.55, 1.0), Color(0.9, 0.9, 0.4)]
+const PHASE_COL := ["#3de0ff", "#4dffa0", "#ffe14d", "#ff9a3d", "#ff4d8d", "#b46bff", "#8fd0ff", "#ffffff"]
+const KIND_COL := {"extractor": "#ffb03d", "processor": "#3de0ff", "generator": "#ffe14d", "logistics": "#9b7bff", "base": "#ffffff"}
+
+var sim: Sim
+var runner: SimRunner
+var iso: bool = true
+var zoom: float = 1.0
+var cam: Vector2 = Vector2.ZERO
+var t_anim: float = 0.0
+
+# herramientas
+var tool: int = Tool.NONE
+var tool_type: String = ""
+var tool_rot: int = 0
+var ghost_tile: Vector2i = Vector2i(100, 100)
+var path_tiles: Array = []
+var demo_tiles: Array = []
+var copy_a: Vector2i = Vector2i.ZERO
+var copy_b: Vector2i = Vector2i.ZERO
+var blueprint: Dictionary = {}
+var bp_turns: int = 0
+var selected_tile: Vector2i = Vector2i(-1, -1)
+var selected_bld: int = -1
+var gather_tile: Vector2i = Vector2i(-1, -1)
+var hint_on: bool = true
+var ui_blocks: Callable
+var alerts: Array = []
+
+# capas
+var terrain: DrawNode
+var nodes_layer: DrawNode
+var light_node: DrawNode
+var overlay: DrawNode
+var belt_nodes: Dictionary = {}
+var bld_nodes: Dictionary = {}
+var items_mm: MultiMeshInstance2D
+var glow_mm: MultiMeshInstance2D
+var item_mat: ShaderMaterial
+var light_tex: ImageTexture
+var light_img: Image
+var _belt_cycle: Array = []
+var _belt_cycle_i: int = 0
+var _flow_timer: float = 0.0
+var _alert_timer: float = 0.0
+var fx: Array = []
+var forest_list: Array = []
+var _tex_dirty: bool = false
+
+# entrada
+var touches: Dictionary = {}
+var touch_mode: bool = false
+var press_pos: Vector2 = Vector2.ZERO
+var press_moved: bool = false
+var multi_used: bool = false
+var pinch_dist: float = 0.0
+var pinch_center: Vector2 = Vector2.ZERO
+var ignored: Dictionary = {}
+var mouse_down: bool = false
+var pan_mouse: bool = false
+
+func setup(p_sim: Sim, p_runner: SimRunner) -> void:
+	sim = p_sim
+	runner = p_runner
+	runner.ticked.connect(_on_ticked)
+	_build_layers()
+	forest_list = []
+	for t in range(K.N * K.N):
+		if sim.forest[t] == 1:
+			forest_list.append(t)
+	center_on_base()
+	_refresh_all()
+
+func replace_sim(p_sim: Sim) -> void:
+	sim = p_sim
+	forest_list = []
+	for t in range(K.N * K.N):
+		if sim.forest[t] == 1:
+			forest_list.append(t)
+	selected_bld = -1
+	cancel_tool()
+	sim.set_iso(iso)
+	sim.dirty_all = true
+	center_on_base()
+	_refresh_all()
+
+# =====================================================================
+# Proyección
+# =====================================================================
+func gp(gx: float, gy: float) -> Vector2:
+	if iso:
+		return Vector2((gx - gy) * 32.0, (gx + gy) * 16.0)
+	return Vector2(gx, gy) * K.TOP_TILE
+
+func gpv(g: Vector2) -> Vector2:
+	return gp(g.x, g.y)
+
+func to_grid(p: Vector2) -> Vector2:
+	if iso:
+		return Vector2((p.x / 32.0 + p.y / 16.0) * 0.5, (p.y / 16.0 - p.x / 32.0) * 0.5)
+	return p / K.TOP_TILE
+
+func screen_to_tile(sp: Vector2) -> Vector2i:
+	var local := (sp - position) / zoom
+	var g := to_grid(local)
+	return Vector2i(int(floorf(g.x)), int(floorf(g.y)))
+
+func lift(h: float) -> Vector2:
+	return Vector2(0, -h) if iso else Vector2.ZERO
+
+func set_iso_mode(v: bool) -> void:
+	if v == iso:
+		return
+	runner.sync()
+	var g := to_grid(cam)
+	iso = v
+	sim.set_iso(v)
+	cam = gpv(g)
+	sim.dirty_all = true
+	_refresh_all()
+	view_changed.emit()
+
+func _refresh_all() -> void:
+	terrain.queue_redraw()
+	nodes_layer.queue_redraw()
+	light_node.queue_redraw()
+	for k in belt_nodes:
+		belt_nodes[k].queue_redraw()
+		bld_nodes[k].queue_redraw()
+	apply_camera()
+
+# =====================================================================
+# Capas
+# =====================================================================
+func _build_layers() -> void:
+	terrain = _dn(-30, _draw_terrain)
+	light_node = _dn(-20, _draw_light)
+	nodes_layer = _dn(-10, _draw_nodes)
+	var cn := K.N / K.CHUNK
+	for cy in range(cn):
+		for cx in range(cn):
+			var key := cx * 100 + cy
+			var bn := _dn(0, _draw_belt_chunk.bind(cx, cy))
+			belt_nodes[key] = bn
+			var un := _dn(20 + cx + cy, _draw_bld_chunk.bind(cx, cy))
+			bld_nodes[key] = un
+	# objetos de cinta
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_2D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var q := QuadMesh.new()
+	q.size = Vector2(15, 15)
+	mm.mesh = q
+	mm.instance_count = Sim.MAX_RENDER_ITEMS
+	mm.visible_instance_count = 0
+	items_mm = MultiMeshInstance2D.new()
+	items_mm.multimesh = mm
+	var sh := Shader.new()
+	sh.code = Shaders.ITEMS
+	item_mat = ShaderMaterial.new()
+	item_mat.shader = sh
+	items_mm.material = item_mat
+	items_mm.z_index = 10
+	add_child(items_mm)
+	# brillos de máquinas
+	var gm := MultiMesh.new()
+	gm.transform_format = MultiMesh.TRANSFORM_2D
+	gm.use_colors = true
+	gm.use_custom_data = true
+	var gq := QuadMesh.new()
+	gq.size = Vector2(1, 1)
+	gm.mesh = gq
+	gm.instance_count = 1024
+	gm.visible_instance_count = 0
+	glow_mm = MultiMeshInstance2D.new()
+	glow_mm.multimesh = gm
+	var gs := Shader.new()
+	gs.code = Shaders.GLOW
+	var gmat := ShaderMaterial.new()
+	gmat.shader = gs
+	glow_mm.material = gmat
+	glow_mm.z_index = 50
+	add_child(glow_mm)
+	overlay = _dn(70, _draw_overlay)
+	# luz
+	light_img = Image.create(K.N, K.N, false, Image.FORMAT_RGBA8)
+	light_img.fill(Color(0.016, 0.03, 0.07, 0.9))
+	light_tex = ImageTexture.create_from_image(light_img)
+
+func _dn(z: int, fn: Callable) -> DrawNode:
+	var n := DrawNode.new()
+	n.z_index = z
+	n.draw_fn = fn
+	add_child(n)
+	return n
+
+# =====================================================================
+# Cámara
+# =====================================================================
+func center_on_base() -> void:
+	var b: Bld = sim.blds.get(sim.base_id)
+	if b != null:
+		cam = gpv(b.center_grid())
+	else:
+		cam = gp(100, 100)
+	apply_camera()
+
+func apply_camera() -> void:
+	var vs := get_viewport_rect().size
+	var lo := gp(0, 0)
+	var hi := gp(K.N, K.N)
+	var a := gp(K.N, 0)
+	var b := gp(0, K.N)
+	var minp := Vector2(minf(minf(lo.x, hi.x), minf(a.x, b.x)), minf(minf(lo.y, hi.y), minf(a.y, b.y)))
+	var maxp := Vector2(maxf(maxf(lo.x, hi.x), maxf(a.x, b.x)), maxf(maxf(lo.y, hi.y), maxf(a.y, b.y)))
+	cam = cam.clamp(minp, maxp)
+	scale = Vector2(zoom, zoom)
+	position = vs * 0.5 - cam * zoom
+
+func set_zoom_at(new_zoom: float, screen_pt: Vector2) -> void:
+	new_zoom = clampf(new_zoom, 0.3, 2.6)
+	var before := (screen_pt - position) / zoom
+	zoom = new_zoom
+	position = screen_pt - before * zoom
+	cam = (get_viewport_rect().size * 0.5 - position) / zoom
+	apply_camera()
+
+func focus_tile(t: Vector2i) -> void:
+	cam = gp(t.x + 0.5, t.y + 0.5)
+	apply_camera()
+
+# =====================================================================
+# Dibujado: terreno y yacimientos
+# =====================================================================
+func _poly(ci: CanvasItem, pts: Array, col: Color) -> void:
+	var arr := PackedVector2Array()
+	for p in pts:
+		arr.append(p)
+	ci.draw_colored_polygon(arr, col)
+
+func _loop(ci: CanvasItem, pts: Array, col: Color, w: float) -> void:
+	var arr := PackedVector2Array()
+	for p in pts:
+		arr.append(p)
+	arr.append(pts[0])
+	ci.draw_polyline(arr, col, w, true)
+
+func _tile_pts(x: float, y: float, w: float = 1.0, h: float = 1.0) -> Array:
+	return [gp(x, y), gp(x + w, y), gp(x + w, y + h), gp(x, y + h)]
+
+func _draw_terrain(ci: CanvasItem) -> void:
+	_poly(ci, _tile_pts(0, 0, K.N, K.N), BG)
+	for i in range(K.N + 1):
+		var a := 0.055
+		if i % 10 == 0:
+			a = 0.13
+		var c := Color(0.24, 0.88, 1.0, a)
+		ci.draw_line(gp(i, 0), gp(i, K.N), c, 1.0)
+		ci.draw_line(gp(0, i), gp(K.N, i), c, 1.0)
+	_loop(ci, _tile_pts(0, 0, K.N, K.N), Color(0.24, 0.88, 1.0, 0.45), 3.0)
+
+func _draw_light(ci: CanvasItem) -> void:
+	if iso:
+		ci.draw_set_transform_matrix(Transform2D(Vector2(32, 16), Vector2(-32, 16), Vector2.ZERO))
+	else:
+		ci.draw_set_transform_matrix(Transform2D(Vector2(K.TOP_TILE, 0), Vector2(0, K.TOP_TILE), Vector2.ZERO))
+	ci.draw_texture_rect(light_tex, Rect2(0, 0, K.N, K.N), false)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _glyph(ci: CanvasItem, c: Vector2, shape: String, r: float, col: Color) -> void:
+	match shape:
+		"square":
+			_poly(ci, [c + Vector2(-r, -r), c + Vector2(r, -r), c + Vector2(r, r), c + Vector2(-r, r)], col)
+		"circle":
+			ci.draw_circle(c, r, col)
+		"hexagon":
+			var pts := []
+			for i in range(6):
+				pts.append(c + Vector2(cos(i * PI / 3.0), sin(i * PI / 3.0)) * r)
+			_poly(ci, pts, col)
+		"diamond":
+			_poly(ci, [c + Vector2(0, -r * 1.2), c + Vector2(r, 0), c + Vector2(0, r * 1.2), c + Vector2(-r, 0)], col)
+		"drop":
+			ci.draw_circle(c + Vector2(0, r * 0.3), r * 0.75, col)
+			_poly(ci, [c + Vector2(0, -r * 1.2), c + Vector2(r * 0.7, r * 0.2), c + Vector2(-r * 0.7, r * 0.2)], col)
+		"triangle":
+			_poly(ci, [c + Vector2(0, -r), c + Vector2(r, r * 0.8), c + Vector2(-r, r * 0.8)], col)
+		_:
+			ci.draw_circle(c, r, col)
+
+func _draw_nodes(ci: CanvasItem) -> void:
+	for n in sim.nodes:
+		var res: String = n["res"]
+		var col := sim.db.item_color(res)
+		var x: float = float(n["x"]) - 1.0
+		var y: float = float(n["y"]) - 1.0
+		_poly(ci, _tile_pts(x, y, 3, 3), Color(col.r, col.g, col.b, 0.14))
+		_loop(ci, _tile_pts(x + 0.05, y + 0.05, 2.9, 2.9), Color(col.r, col.g, col.b, 0.55), 1.5)
+		var c := gp(float(n["x"]) + 0.5, float(n["y"]) + 0.5)
+		_glyph(ci, c, str(sim.db.items[res]["shape"]), 9.0 if iso else 12.0, Color(col.r, col.g, col.b, 0.9))
+		var dots := 1 if n["purity"] == "low" else (2 if n["purity"] == "normal" else 3)
+		for i in range(dots):
+			ci.draw_circle(c + Vector2((i - (dots - 1) * 0.5) * 7.0, 15.0 if iso else 20.0), 2.2, Color(1, 1, 1, 0.8))
+	var green := sim.db.item_color("wood")
+	for t in forest_list:
+		var x: int = t % K.N
+		var y: int = t / K.N
+		var c := gp(x + 0.5, y + 0.5)
+		var h := 15.0 if iso else 16.0
+		_poly(ci, [c + Vector2(0, -h), c + Vector2(8, 3), c + Vector2(-8, 3)], Color(green.r, green.g, green.b, 0.55))
+		_poly(ci, [c + Vector2(0, -h * 0.55), c + Vector2(10, 7), c + Vector2(-10, 7)], Color(green.r * 0.7, green.g * 0.8, green.b * 0.7, 0.7))
+
+# =====================================================================
+# Dibujado: cintas
+# =====================================================================
+func _belt_at(x: int, y: int) -> int:
+	if x < 0 or y < 0 or x >= K.N or y >= K.N:
+		return 0
+	return sim.b_kind[y * K.N + x]
+
+func _entry_dir(x: int, y: int, d: int) -> int:
+	var bx: int = x - int(K.DX[d])
+	var by: int = y - int(K.DY[d])
+	if _belt_at(bx, by) != 0 and sim.b_dir[by * K.N + bx] == d:
+		return d
+	for s in [(d + 1) % 4, (d + 3) % 4]:
+		var sx: int = x + int(K.DX[s])
+		var sy: int = y + int(K.DY[s])
+		if _belt_at(sx, sy) != 0 and sim.b_dir[sy * K.N + sx] == (s + 2) % 4:
+			return (s + 2) % 4
+	return d
+
+func _strip(ci: CanvasItem, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill: Color, edge: Color) -> void:
+	var p0 := gpv(a + pd * hw)
+	var p1 := gpv(b + pd * hw)
+	var p2 := gpv(b - pd * hw)
+	var p3 := gpv(a - pd * hw)
+	ci.draw_colored_polygon(PackedVector2Array([p0, p1, p2, p3]), fill)
+	ci.draw_line(p0, p1, edge, 1.3)
+	ci.draw_line(p3, p2, edge, 1.3)
+
+func draw_belt_tile(ci: CanvasItem, x: int, y: int, kind: int, d: int, flow: float, alpha: float = 1.0, entry: int = -1) -> void:
+	var c := Vector2(x + 0.5, y + 0.5)
+	var edge: Color = TIER_COL[kind]
+	var g := clampf(flow / 3.0, 0.0, 1.0)
+	var fill := Color(0.06, 0.1, 0.17).lerp(Color(edge.r * 0.55, edge.g * 0.55, edge.b * 0.55), g * 0.7)
+	fill.a = alpha
+	edge = Color(edge.r, edge.g, edge.b, (0.5 + 0.5 * g) * alpha)
+	if kind <= 3:
+		var f := Vector2(K.DX[d], K.DY[d])
+		var p := Vector2(-f.y, f.x)
+		var e := entry if entry >= 0 else _entry_dir(x, y, d)
+		var ef := Vector2(K.DX[e], K.DY[e])
+		var ep := Vector2(-ef.y, ef.x)
+		_strip(ci, c, c + f * 0.5, p, 0.32, fill, edge)
+		_strip(ci, c - ef * 0.5, c, ep, 0.32, fill, edge)
+		var ar := edge
+		ar.a = 0.75 * alpha
+		_poly(ci, [gpv(c + f * 0.2), gpv(c - f * 0.1 + p * 0.14), gpv(c - f * 0.1 - p * 0.14)], ar)
+		return
+	_poly(ci, _tile_pts(x + 0.12, y + 0.12, 0.76, 0.76), fill)
+	_loop(ci, _tile_pts(x + 0.12, y + 0.12, 0.76, 0.76), edge, 1.6)
+	var col := Color(edge.r, edge.g, edge.b, alpha)
+	if kind == K.KIND_SPLIT:
+		for dd in range(4):
+			var f2 := Vector2(K.DX[dd], K.DY[dd])
+			ci.draw_line(gpv(c), gpv(c + f2 * 0.32), col, 1.8)
+	elif kind == K.KIND_MERGE:
+		var f3 := Vector2(K.DX[d], K.DY[d])
+		var p3 := Vector2(-f3.y, f3.x)
+		ci.draw_line(gpv(c - f3 * 0.3 + p3 * 0.25), gpv(c), col, 1.8)
+		ci.draw_line(gpv(c - f3 * 0.3 - p3 * 0.25), gpv(c), col, 1.8)
+		ci.draw_line(gpv(c), gpv(c + f3 * 0.34), col, 1.8)
+	else:
+		ci.draw_line(gpv(c + Vector2(-0.3, 0)), gpv(c + Vector2(0.3, 0)), col, 1.8)
+		ci.draw_line(gpv(c + Vector2(0, -0.3)), gpv(c + Vector2(0, 0.3)), col, 1.8)
+
+func _draw_belt_chunk(ci: CanvasItem, cx: int, cy: int) -> void:
+	var x0 := cx * K.CHUNK
+	var y0 := cy * K.CHUNK
+	for y in range(y0, y0 + K.CHUNK):
+		for x in range(x0, x0 + K.CHUNK):
+			var t := y * K.N + x
+			var k: int = sim.b_kind[t]
+			if k != 0:
+				draw_belt_tile(ci, x, y, k, sim.b_dir[t], sim.b_flow[t])
+
+# =====================================================================
+# Dibujado: edificios
+# =====================================================================
+func building_color(type: String) -> Color:
+	var bd: Dictionary = sim.db.buildings[type]
+	if bd.has("color"):
+		return Color.html(str(bd["color"]))
+	return Color.html(str(KIND_COL.get(bd["kind"], "#3de0ff")))
+
+func draw_box(ci: CanvasItem, x: float, y: float, s: float, h: float, accent: Color, alpha: float = 1.0) -> Vector2:
+	var l := lift(h)
+	var pa := gp(x, y)
+	var pb := gp(x + s, y)
+	var pc := gp(x + s, y + s)
+	var pd := gp(x, y + s)
+	var top := Color(0.05, 0.09, 0.17, 0.97 * alpha).lerp(Color(accent.r * 0.35, accent.g * 0.35, accent.b * 0.35, 0.97 * alpha), 0.35)
+	if iso:
+		var side1 := Color(0.03, 0.055, 0.11, alpha)
+		var side2 := Color(0.025, 0.045, 0.09, alpha)
+		ci.draw_colored_polygon(PackedVector2Array([pb, pc, pc + l, pb + l]), side1)
+		ci.draw_colored_polygon(PackedVector2Array([pd, pc, pc + l, pd + l]), side2)
+	ci.draw_colored_polygon(PackedVector2Array([pa + l, pb + l, pc + l, pd + l]), top)
+	var edge := Color(accent.r, accent.g, accent.b, 0.95 * alpha)
+	ci.draw_polyline(PackedVector2Array([pa + l, pb + l, pc + l, pd + l, pa + l]), edge, 1.8, true)
+	if iso:
+		ci.draw_line(pb, pb + l, Color(edge.r, edge.g, edge.b, 0.5 * alpha), 1.2)
+		ci.draw_line(pc, pc + l, edge, 1.5)
+		ci.draw_line(pd, pd + l, Color(edge.r, edge.g, edge.b, 0.5 * alpha), 1.2)
+		ci.draw_line(pb, pc, Color(edge.r, edge.g, edge.b, 0.55 * alpha), 1.2)
+		ci.draw_line(pd, pc, Color(edge.r, edge.g, edge.b, 0.55 * alpha), 1.2)
+	return gp(x + s * 0.5, y + s * 0.5) + l
+
+func _pl(ci: CanvasItem, c: Vector2, pts: Array, col: Color, w: float = 1.8) -> void:
+	var arr := PackedVector2Array()
+	for p in pts:
+		arr.append(c + p)
+	ci.draw_polyline(arr, col, w, true)
+
+func draw_icon(ci: CanvasItem, c: Vector2, type: String, r: float, col: Color) -> void:
+	match type:
+		"miner_mk1", "miner_mk2":
+			_pl(ci, c, [Vector2(-r, -r * 0.6), Vector2(r, -r * 0.6), Vector2(0, r * 0.9), Vector2(-r, -r * 0.6)], col)
+			ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.25, col)
+			if type == "miner_mk2":
+				ci.draw_circle(c + Vector2(0, -r * 0.1), r * 0.5, Color(col.r, col.g, col.b, 0.35))
+		"woodcutter":
+			_pl(ci, c, [Vector2(0, -r), Vector2(r * 0.8, r * 0.3), Vector2(-r * 0.8, r * 0.3), Vector2(0, -r)], col)
+			ci.draw_line(c + Vector2(0, r * 0.3), c + Vector2(0, r * 0.9), col, 2.0)
+		"burner", "smelter":
+			_pl(ci, c, [Vector2(0, -r), Vector2(r * 0.7, r * 0.1), Vector2(r * 0.35, r * 0.9), Vector2(-r * 0.35, r * 0.9), Vector2(-r * 0.7, r * 0.1), Vector2(0, -r)], col)
+		"coal_generator":
+			_pl(ci, c, [Vector2(r * 0.2, -r), Vector2(-r * 0.5, r * 0.1), Vector2(0, r * 0.1), Vector2(-r * 0.2, r), Vector2(r * 0.5, -r * 0.1), Vector2(0, -r * 0.1)], col)
+		"constructor":
+			var pts := []
+			for i in range(7):
+				pts.append(Vector2(cos(i * PI / 3.0), sin(i * PI / 3.0)) * r)
+			_pl(ci, c, pts, col)
+			ci.draw_circle(c, r * 0.3, col)
+		"assembler":
+			_pl(ci, c, [Vector2(-r, -r * 0.6), Vector2(r * 0.2, -r * 0.6), Vector2(r * 0.2, r * 0.5), Vector2(-r, r * 0.5), Vector2(-r, -r * 0.6)], col)
+			_pl(ci, c, [Vector2(-r * 0.2, -r * 0.2), Vector2(r, -r * 0.2), Vector2(r, r * 0.9), Vector2(-r * 0.2, r * 0.9), Vector2(-r * 0.2, -r * 0.2)], col)
+		"steel_foundry":
+			_pl(ci, c, [Vector2(-r, -r * 0.7), Vector2(r, -r * 0.7), Vector2(r * 0.6, r * 0.8), Vector2(-r * 0.6, r * 0.8), Vector2(-r, -r * 0.7)], col)
+			ci.draw_line(c + Vector2(-r * 0.5, 0), c + Vector2(r * 0.5, 0), col, 1.5)
+		"refinery", "oil_extractor":
+			_pl(ci, c, [Vector2(0, -r), Vector2(r * 0.7, r * 0.3), Vector2(r * 0.4, r * 0.85), Vector2(-r * 0.4, r * 0.85), Vector2(-r * 0.7, r * 0.3), Vector2(0, -r)], col)
+		"fabricator":
+			for ix in [-0.45, 0.45]:
+				for iy in [-0.45, 0.45]:
+					ci.draw_circle(c + Vector2(ix, iy) * r, r * 0.22, col)
+			_pl(ci, c, [Vector2(-r, -r), Vector2(r, -r), Vector2(r, r), Vector2(-r, r), Vector2(-r, -r)], col, 1.2)
+		"storage":
+			_pl(ci, c, [Vector2(-r, -r * 0.6), Vector2(r, -r * 0.6), Vector2(r, r * 0.7), Vector2(-r, r * 0.7), Vector2(-r, -r * 0.6)], col)
+			ci.draw_line(c + Vector2(-r, 0), c + Vector2(r, 0), col, 1.4)
+		"base":
+			for k in range(3):
+				var rr := r * (1.0 - 0.28 * k)
+				_pl(ci, c, [Vector2(0, -rr), Vector2(rr, 0), Vector2(0, rr), Vector2(-rr, 0), Vector2(0, -rr)], col, 2.0)
+			ci.draw_circle(c, r * 0.12, col)
+		_:
+			ci.draw_circle(c, r * 0.6, col)
+
+func _draw_bld_chunk(ci: CanvasItem, cx: int, cy: int) -> void:
+	var list: Array = []
+	for b in sim.blds.values():
+		if b.x / K.CHUNK == cx and b.y / K.CHUNK == cy:
+			list.append(b)
+	list.sort_custom(func(a, b): return (a.x + a.y) < (b.x + b.y))
+	for b in list:
+		var col := building_color(b.type)
+		if b.type == "base":
+			col = Color.html(PHASE_COL[clampi(sim.phase, 0, 7)])
+		var h: float = 8.0 + 5.0 * b.size
+		if b.type == "base":
+			h = 10.0 + 3.0 * sim.phase
+		var c := draw_box(ci, b.x, b.y, b.size, h if iso else 0.0, col)
+		draw_icon(ci, c, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col)
+
+# =====================================================================
+# Superposición: selección, fantasmas, efectos
+# =====================================================================
+func _tile_diamond(ci: CanvasItem, x: float, y: float, s: float, fill: Color, edge: Color) -> void:
+	_poly(ci, _tile_pts(x, y, s, s), fill)
+	_loop(ci, _tile_pts(x, y, s, s), edge, 2.0)
+
+func _ghost_anchor(type: String) -> Vector2i:
+	var s := int(sim.db.buildings[type]["size"])
+	return ghost_tile - Vector2i(s / 2, s / 2)
+
+func _draw_overlay(ci: CanvasItem) -> void:
+	var pulse := 0.5 + 0.5 * sin(t_anim * 5.0)
+	# selección
+	if selected_bld >= 0 and sim.blds.has(selected_bld):
+		var b: Bld = sim.blds[selected_bld]
+		_tile_diamond(ci, b.x, b.y, b.size, Color(NEON.r, NEON.g, NEON.b, 0.10 + 0.08 * pulse), Color(NEON.r, NEON.g, NEON.b, 0.9))
+	elif selected_tile.x >= 0:
+		_tile_diamond(ci, selected_tile.x, selected_tile.y, 1, Color(1, 1, 1, 0.08 + 0.08 * pulse), Color(1, 1, 1, 0.9))
+	# recolección
+	if sim.gather_item != "" and gather_tile.x >= 0:
+		var c := gp(gather_tile.x + 0.5, gather_tile.y + 0.5)
+		var col := sim.db.item_color(sim.gather_item)
+		ci.draw_arc(c, 16.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(sim.gather_acc, 0.0, 1.0), 24, col, 3.0, true)
+	# herramientas
+	match tool:
+		Tool.BUILD:
+			if sim.db.buildings.has(tool_type):
+				var s := int(sim.db.buildings[tool_type]["size"])
+				var a := _ghost_anchor(tool_type)
+				var chk := sim.can_place(tool_type, a.x, a.y)
+				var ok: bool = chk["ok"] and sim.can_afford(sim.db.buildings[tool_type]["cost"])
+				var col2 := GOOD if ok else BAD
+				_tile_diamond(ci, a.x, a.y, s, Color(col2.r, col2.g, col2.b, 0.22), col2)
+				if K.KIND_OF.has(tool_type):
+					draw_belt_tile(ci, a.x, a.y, int(K.KIND_OF[tool_type]), tool_rot, 0.0, 0.7)
+				else:
+					var cc := draw_box(ci, a.x, a.y, s, (8.0 + 5.0 * s) if iso else 0.0, building_color(tool_type), 0.65)
+					draw_icon(ci, cc, tool_type, 6.0 * s + 3.0 if iso else 10.0 * s, building_color(tool_type))
+		Tool.BELT:
+			var kind := int(K.KIND_OF.get(tool_type, 1))
+			if path_tiles.is_empty():
+				var chk2 := sim.can_place_belt(ghost_tile.x, ghost_tile.y)
+				var col3 := GOOD if chk2["ok"] else BAD
+				_tile_diamond(ci, ghost_tile.x, ghost_tile.y, 1, Color(col3.r, col3.g, col3.b, 0.18), col3)
+				draw_belt_tile(ci, ghost_tile.x, ghost_tile.y, kind, tool_rot, 0.0, 0.6, tool_rot)
+			else:
+				for i in range(path_tiles.size()):
+					var p: Vector2i = path_tiles[i]
+					var d := tool_rot
+					if i < path_tiles.size() - 1:
+						d = Sim.dir_between(p, path_tiles[i + 1])
+					elif i > 0:
+						d = Sim.dir_between(path_tiles[i - 1], p)
+					if d < 0:
+						d = tool_rot
+					var ent := d
+					if i > 0:
+						var pd := Sim.dir_between(path_tiles[i - 1], p)
+						if pd >= 0:
+							ent = pd
+					var ok2 := bool(sim.can_place_belt(p.x, p.y)["ok"])
+					if not ok2:
+						_tile_diamond(ci, p.x, p.y, 1, Color(BAD.r, BAD.g, BAD.b, 0.3), BAD)
+					else:
+						draw_belt_tile(ci, p.x, p.y, kind, d, 0.0, 0.7, ent)
+		Tool.DEMOLISH:
+			for p in demo_tiles:
+				_tile_diamond(ci, p.x, p.y, 1, Color(BAD.r, BAD.g, BAD.b, 0.28), BAD)
+		Tool.COPY:
+			if press_moved or touches.size() > 0 or mouse_down:
+				var ax := mini(copy_a.x, copy_b.x)
+				var ay := mini(copy_a.y, copy_b.y)
+				var bx := maxi(copy_a.x, copy_b.x)
+				var by := maxi(copy_a.y, copy_b.y)
+				_tile_diamond(ci, ax, ay, 1, Color(0, 0, 0, 0), Color(0, 0, 0, 0))
+				_poly(ci, _tile_pts(ax, ay, bx - ax + 1, by - ay + 1), Color(NEON.r, NEON.g, NEON.b, 0.14))
+				_loop(ci, _tile_pts(ax, ay, bx - ax + 1, by - ay + 1), NEON, 2.0)
+		Tool.PASTE:
+			if not blueprint.is_empty():
+				var bp := Sim.blueprint_rotated(blueprint, bp_turns)
+				var ox := ghost_tile.x - int(bp["w"]) / 2
+				var oy := ghost_tile.y - int(bp["h"]) / 2
+				for e in sim.paste_preview(bp, ox, oy):
+					var cc2 := GOOD if e["ok"] else BAD
+					_tile_diamond(ci, e["x"], e["y"], e["s"], Color(cc2.r, cc2.g, cc2.b, 0.2), cc2)
+	# alertas de atasco
+	for a in alerts:
+		var b2: Bld = sim.blds.get(int(a["id"]))
+		if b2 == null:
+			continue
+		var c2 := gp(b2.x + b2.size * 0.5, b2.y + b2.size * 0.5) + lift(8.0 + 5.0 * b2.size + 18.0)
+		var r := 9.0 + 3.0 * pulse
+		ci.draw_circle(c2, r, Color(BAD.r, BAD.g, BAD.b, 0.85))
+		ci.draw_string(ThemeDB.fallback_font, c2 + Vector2(-3.5, 5.5), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	# pista del tutorial
+	if hint_on:
+		var h := hint_target()
+		if h.x >= 0:
+			var hc := gp(h.x + 0.5, h.y + 0.5) + lift(40.0 + 8.0 * sin(t_anim * 4.0))
+			_poly(ci, [hc + Vector2(0, 12), hc + Vector2(10, -4), hc + Vector2(-10, -4)], Color(1, 0.9, 0.3, 0.95))
+			ci.draw_line(hc + Vector2(0, -4), hc + Vector2(0, -16), Color(1, 0.9, 0.3, 0.95), 3.0)
+	# efectos
+	for f in fx:
+		var u: float = clampf(float(f["t"]) / float(f["dur"]), 0.0, 1.0)
+		var col4: Color = f["col"]
+		match str(f["kind"]):
+			"ring":
+				ci.draw_arc(f["pos"], 10.0 + 70.0 * u, 0.0, TAU, 32, Color(col4.r, col4.g, col4.b, 0.8 * (1.0 - u)), 3.0, true)
+			"burst":
+				for i in range(8):
+					var ang := i * TAU / 8.0
+					var d1: Vector2 = f["pos"] + Vector2(cos(ang), sin(ang)) * (6.0 + 30.0 * u)
+					var d2: Vector2 = f["pos"] + Vector2(cos(ang), sin(ang)) * (14.0 + 42.0 * u)
+					ci.draw_line(d1, d2, Color(col4.r, col4.g, col4.b, 1.0 - u), 2.0)
+			"text":
+				var tp: Vector2 = f["pos"] + Vector2(0, -30.0 * u - 10.0)
+				ci.draw_string(ThemeDB.fallback_font, tp, str(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(col4.r, col4.g, col4.b, 1.0 - u * u))
+
+func add_fx(kind: String, pos: Vector2, col: Color, text: String = "", dur: float = 0.7) -> void:
+	if fx.size() > 40:
+		return
+	fx.append({"kind": kind, "pos": pos, "col": col, "text": text, "t": 0.0, "dur": dur})
+
+func hint_target() -> Vector2i:
+	if sim == null or sim.phase != 0:
+		return Vector2i(-1, -1)
+	var o := sim.current_objective()
+	if o.is_empty():
+		return Vector2i(-1, -1)
+	var base := Vector2i(100, 100)
+	match str(o["id"]):
+		"p0_wood", "p0_wc":
+			return _nearest_forest(base)
+		"p0_miner", "p0_smelter", "p0_constructor":
+			var best := Vector2i(-1, -1)
+			var bd := 1.0e9
+			for n in sim.nodes:
+				if n["res"] == "iron_ore" and int(n["miner"]) == -1:
+					var d := Vector2(int(n["x"]) - base.x, int(n["y"]) - base.y).length()
+					if d < bd:
+						bd = d
+						best = Vector2i(int(n["x"]), int(n["y"]))
+			return best
+		"p0_deliver", "p0_belts":
+			return Vector2i(100, 100)
+	return Vector2i(-1, -1)
+
+func _nearest_forest(from: Vector2i) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var bd := 1.0e9
+	for t in forest_list:
+		var d := Vector2(t % K.N - from.x, t / K.N - from.y).length()
+		if d < bd:
+			bd = d
+			best = Vector2i(t % K.N, t / K.N)
+	return best
+
+# =====================================================================
+# Bucle
+# =====================================================================
+func _on_ticked() -> void:
+	if sim == null:
+		return
+	# subir buffers de objetos y brillos
+	var mm := items_mm.multimesh
+	mm.buffer = sim.item_buf
+	mm.visible_instance_count = sim.item_n
+	var gm := glow_mm.multimesh
+	gm.buffer = sim.glow_buf
+	gm.visible_instance_count = sim.glow_n
+	for e in sim.take_events():
+		_handle_event(e)
+		sim_event.emit(e)
+
+func _handle_event(e: Dictionary) -> void:
+	match str(e["t"]):
+		"built":
+			var type := str(e["type"])
+			var s := int(sim.db.buildings[type]["size"])
+			add_fx("burst", gp(float(e["x"]) + s * 0.5, float(e["y"]) + s * 0.5), building_color(type), "", 0.6)
+		"deliver":
+			if fx.size() < 12:
+				var b: Bld = sim.blds.get(sim.base_id)
+				if b != null:
+					add_fx("ring", gp(b.x + b.size * 0.5, b.y + b.size * 0.5), sim.db.item_color(str(e["item"])), "", 0.6)
+		"objective":
+			var b2: Bld = sim.blds.get(sim.base_id)
+			if b2 != null:
+				add_fx("text", gp(b2.x + b2.size * 0.5, b2.y + b2.size * 0.5) + lift(60.0), Color(1, 0.9, 0.3), "Objetivo cumplido", 1.6)
+		"phase_unlocked":
+			var b3: Bld = sim.blds.get(sim.base_id)
+			if b3 != null:
+				sim.mark_dirty_tile(b3.x, b3.y, b3.size)
+				for i in range(3):
+					add_fx("ring", gp(b3.x + b3.size * 0.5, b3.y + b3.size * 0.5), Color.html(PHASE_COL[clampi(sim.phase, 0, 7)]), "", 1.2 + i * 0.3)
+		"light":
+			_tex_dirty = true
+		"gather":
+			if gather_tile.x >= 0:
+				add_fx("text", gp(gather_tile.x + 0.5, gather_tile.y + 0.5), sim.db.item_color(str(e["item"])), "+1", 0.8)
+
+func _process(delta: float) -> void:
+	if sim == null:
+		return
+	t_anim += delta
+	item_mat.set_shader_parameter("alpha", clampf(runner.time_since_tick() / K.DT, 0.0, 1.0))
+	# redibujar lo editado
+	if sim.dirty_all:
+		sim.dirty_all = false
+		_refresh_all()
+		_tex_dirty = true
+	if not sim.dirty_chunks.is_empty():
+		for key in sim.dirty_chunks:
+			if belt_nodes.has(key):
+				belt_nodes[key].queue_redraw()
+				bld_nodes[key].queue_redraw()
+		sim.dirty_chunks.clear()
+	# brillo de cintas según caudal: refresco por turnos
+	_flow_timer += delta
+	if _flow_timer > 0.35:
+		_flow_timer = 0.0
+		if _belt_cycle.is_empty() or _belt_cycle_i >= _belt_cycle.size():
+			_belt_cycle = []
+			var seen := {}
+			for t in sim.belt_tiles:
+				seen[(t % K.N / K.CHUNK) * 100 + (t / K.N / K.CHUNK)] = true
+			_belt_cycle = seen.keys()
+			_belt_cycle_i = 0
+		if _belt_cycle.size() > 0 and _belt_cycle_i < _belt_cycle.size():
+			var k: int = _belt_cycle[_belt_cycle_i]
+			_belt_cycle_i += 1
+			if belt_nodes.has(k):
+				belt_nodes[k].queue_redraw()
+	# textura de luz
+	if _tex_dirty and sim.light_rgba.size() == K.N * K.N * 4 and not runner.busy():
+		_tex_dirty = false
+		light_img = Image.create_from_data(K.N, K.N, false, Image.FORMAT_RGBA8, sim.light_rgba)
+		light_tex.update(light_img)
+		light_node.queue_redraw()
+	# atascos
+	_alert_timer += delta
+	if _alert_timer > 1.0:
+		_alert_timer = 0.0
+		if not runner.busy():
+			alerts = sim.jam_list(20.0)
+	# efectos
+	var i := 0
+	while i < fx.size():
+		fx[i]["t"] = float(fx[i]["t"]) + delta
+		if float(fx[i]["t"]) >= float(fx[i]["dur"]):
+			fx.remove_at(i)
+		else:
+			i += 1
+	overlay.queue_redraw()
+	if get_viewport_rect().size != _last_vs:
+		_last_vs = get_viewport_rect().size
+		apply_camera()
+
+var _last_vs: Vector2 = Vector2.ZERO
+
+# =====================================================================
+# Herramientas (las usa la interfaz)
+# =====================================================================
+func set_tool(t: int, type: String = "") -> void:
+	tool = t
+	tool_type = type
+	path_tiles = []
+	demo_tiles = []
+	if t != Tool.PASTE:
+		blueprint = {}
+	selected_bld = -1
+	tool_changed.emit()
+	selection_changed.emit()
+
+func cancel_tool() -> void:
+	set_tool(Tool.NONE)
+
+func select_build(type: String) -> void:
+	if not sim.db.buildings.has(type):
+		return
+	var kind: String = sim.db.buildings[type]["kind"]
+	if kind == "belt":
+		set_tool(Tool.BELT, type)
+	else:
+		set_tool(Tool.BUILD, type)
+
+func rotate_tool() -> void:
+	if tool == Tool.PASTE:
+		bp_turns = (bp_turns + 1) % 4
+	else:
+		tool_rot = (tool_rot + 1) % 4
+	tool_changed.emit()
+
+func confirm_tool() -> void:
+	runner.sync()
+	if tool == Tool.BUILD:
+		var a := _ghost_anchor(tool_type)
+		var r := sim.place(tool_type, a.x, a.y, tool_rot)
+		if r["ok"]:
+			message.emit("%s colocado" % sim.db.building_name(tool_type), "ok")
+		else:
+			message.emit(str(r["msg"]), "error")
+	elif tool == Tool.PASTE and not blueprint.is_empty():
+		var bp := Sim.blueprint_rotated(blueprint, bp_turns)
+		var r2 := sim.paste_apply(bp, ghost_tile.x - int(bp["w"]) / 2, ghost_tile.y - int(bp["h"]) / 2)
+		if r2["ok"]:
+			var extra := ""
+			if int(r2["skipped"]) > 0:
+				extra = " (%d no cabían)" % int(r2["skipped"])
+			message.emit("Pegadas %d piezas%s" % [int(r2["placed"]), extra], "ok")
+		else:
+			message.emit("No se pudo pegar aquí" + (": faltan materiales" if r2["lacking"] else ""), "error")
+
+func undo() -> void:
+	runner.sync()
+	if sim.undo():
+		message.emit("Deshecho", "info")
+	else:
+		message.emit("Nada que deshacer", "info")
+
+# =====================================================================
+# Entrada
+# =====================================================================
+func _blocked(p: Vector2) -> bool:
+	return ui_blocks.is_valid() and bool(ui_blocks.call(p))
+
+func _input(event: InputEvent) -> void:
+	if sim == null:
+		return
+	if event is InputEventScreenTouch:
+		touch_mode = true
+		if event.pressed:
+			if _blocked(event.position):
+				ignored[event.index] = true
+				return
+			_down(event.index, event.position)
+		else:
+			if ignored.has(event.index):
+				ignored.erase(event.index)
+				return
+			_up(event.index, event.position)
+	elif event is InputEventScreenDrag:
+		if ignored.has(event.index):
+			return
+		_move(event.index, event.position, event.relative)
+	elif not touch_mode:
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed and not _blocked(event.position):
+				set_zoom_at(zoom * 1.12, event.position)
+			elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed and not _blocked(event.position):
+				set_zoom_at(zoom / 1.12, event.position)
+			elif event.button_index == MOUSE_BUTTON_LEFT:
+				if event.pressed:
+					if _blocked(event.position):
+						ignored[-1] = true
+						return
+					mouse_down = true
+					_down(0, event.position)
+				else:
+					if ignored.has(-1):
+						ignored.erase(-1)
+						return
+					mouse_down = false
+					_up(0, event.position)
+			elif event.button_index == MOUSE_BUTTON_RIGHT or event.button_index == MOUSE_BUTTON_MIDDLE:
+				pan_mouse = event.pressed and not _blocked(event.position)
+		elif event is InputEventMouseMotion:
+			if pan_mouse:
+				cam -= event.relative / zoom
+				apply_camera()
+			elif mouse_down and not ignored.has(-1):
+				_move(0, event.position, event.relative)
+			elif tool == Tool.BUILD or tool == Tool.PASTE or tool == Tool.BELT:
+				ghost_tile = screen_to_tile(event.position)
+
+func _down(idx: int, pos: Vector2) -> void:
+	touches[idx] = pos
+	if touches.size() == 1:
+		multi_used = false
+		press_pos = pos
+		press_moved = false
+		_begin_single(pos)
+	elif touches.size() == 2:
+		multi_used = true
+		_cancel_single()
+		var ks := touches.keys()
+		var a: Vector2 = touches[ks[0]]
+		var b: Vector2 = touches[ks[1]]
+		pinch_dist = a.distance_to(b)
+		pinch_center = (a + b) * 0.5
+
+func _up(idx: int, pos: Vector2) -> void:
+	if not touches.has(idx):
+		return
+	var was_single := touches.size() == 1
+	touches.erase(idx)
+	if was_single and not multi_used:
+		_end_single(pos)
+	if touches.is_empty():
+		multi_used = false
+		press_moved = false
+
+func _move(idx: int, pos: Vector2, rel: Vector2) -> void:
+	if not touches.has(idx):
+		return
+	touches[idx] = pos
+	if touches.size() >= 2:
+		var ks := touches.keys()
+		var a: Vector2 = touches[ks[0]]
+		var b: Vector2 = touches[ks[1]]
+		var d := a.distance_to(b)
+		var c := (a + b) * 0.5
+		if pinch_dist > 1.0 and d > 1.0:
+			set_zoom_at(zoom * d / pinch_dist, c)
+		cam -= (c - pinch_center) / zoom
+		apply_camera()
+		pinch_dist = d
+		pinch_center = c
+		return
+	if multi_used:
+		return
+	if not press_moved and pos.distance_to(press_pos) > 14.0:
+		press_moved = true
+	if press_moved or tool != Tool.NONE:
+		_single_drag(pos, rel)
+
+func _begin_single(pos: Vector2) -> void:
+	var t := screen_to_tile(pos)
+	match tool:
+		Tool.BELT:
+			ghost_tile = t
+			path_tiles = [t]
+		Tool.DEMOLISH:
+			demo_tiles = [t]
+		Tool.COPY:
+			copy_a = t
+			copy_b = t
+		Tool.BUILD, Tool.PASTE:
+			ghost_tile = t
+
+func _cancel_single() -> void:
+	path_tiles = []
+	demo_tiles = []
+	press_moved = true
+
+func _step_toward(from: Vector2i, to: Vector2i) -> Array:
+	var out := []
+	var cur := from
+	while cur != to and out.size() < 400:
+		var dx := to.x - cur.x
+		var dy := to.y - cur.y
+		if absi(dx) >= absi(dy) and dx != 0:
+			cur.x += signi(dx)
+		elif dy != 0:
+			cur.y += signi(dy)
+		out.append(cur)
+	return out
+
+func _single_drag(pos: Vector2, rel: Vector2) -> void:
+	var t := screen_to_tile(pos)
+	match tool:
+		Tool.NONE:
+			cam -= rel / zoom
+			apply_camera()
+		Tool.BELT:
+			ghost_tile = t
+			if path_tiles.is_empty():
+				path_tiles = [t]
+			elif t != path_tiles.back():
+				if path_tiles.size() >= 2 and t == path_tiles[path_tiles.size() - 2]:
+					path_tiles.pop_back()
+				else:
+					for s in _step_toward(path_tiles.back(), t):
+						if not (s in path_tiles):
+							path_tiles.append(s)
+		Tool.DEMOLISH:
+			if demo_tiles.is_empty() or t != demo_tiles.back():
+				var from: Vector2i = demo_tiles.back() if not demo_tiles.is_empty() else t
+				for s in _step_toward(from, t):
+					if not (s in demo_tiles):
+						demo_tiles.append(s)
+		Tool.COPY:
+			copy_b = t
+		Tool.BUILD, Tool.PASTE:
+			ghost_tile = t
+
+func _end_single(pos: Vector2) -> void:
+	var t := screen_to_tile(pos)
+	match tool:
+		Tool.NONE:
+			if not press_moved:
+				_tap(t)
+		Tool.BELT:
+			if path_tiles.is_empty():
+				path_tiles = [t]
+			_commit_belts()
+		Tool.DEMOLISH:
+			if demo_tiles.is_empty():
+				demo_tiles = [t]
+			runner.sync()
+			var n := sim.demolish_tiles(demo_tiles)
+			demo_tiles = []
+			if n > 0:
+				message.emit("Demolido (devuelve el 100 %)", "ok")
+		Tool.COPY:
+			copy_b = t
+			runner.sync()
+			blueprint = sim.copy_region(copy_a.x, copy_a.y, copy_b.x, copy_b.y)
+			if blueprint["bld"].size() + blueprint["belts"].size() == 0:
+				message.emit("No hay nada que copiar ahí", "info")
+				blueprint = {}
+			else:
+				tool = Tool.PASTE
+				bp_turns = 0
+				ghost_tile = t
+				message.emit("Copiado: mueve, gira y confirma para pegar", "info")
+				tool_changed.emit()
+		Tool.BUILD, Tool.PASTE:
+			ghost_tile = t
+
+func _commit_belts() -> void:
+	runner.sync()
+	var kind := int(K.KIND_OF.get(tool_type, 1))
+	var r := sim.place_belt_path(path_tiles, kind, tool_rot)
+	if path_tiles.size() >= 2:
+		var d := Sim.dir_between(path_tiles[path_tiles.size() - 2], path_tiles.back())
+		if d >= 0:
+			tool_rot = d
+	path_tiles = []
+	if not r["ok"] and str(r["msg"]) != "":
+		message.emit(str(r["msg"]), "error")
+	elif str(r["msg"]) != "":
+		message.emit("Algunas casillas no se pudieron usar: " + str(r["msg"]), "info")
+
+func _tap(t: Vector2i) -> void:
+	if t.x < 0 or t.y < 0 or t.x >= K.N or t.y >= K.N:
+		return
+	runner.sync()
+	var b := sim.building_at(t.x, t.y)
+	if b != null:
+		selected_bld = b.id
+		selected_tile = Vector2i(-1, -1)
+		selection_changed.emit()
+		return
+	selected_bld = -1
+	selected_tile = t
+	var ti := t.y * K.N + t.x
+	var ni: int = sim.node_idx[ti]
+	if ni != 0:
+		var res: String = sim.nodes[ni - 1]["res"]
+		if sim.set_gather(res):
+			gather_tile = t
+			message.emit("Recolectando %s (10 por minuto)" % sim.db.item_name(res).to_lower(), "info")
+	elif sim.forest[ti] == 1:
+		sim.set_gather("wood")
+		gather_tile = t
+		message.emit("Recolectando madera (10 por minuto)", "info")
+	selection_changed.emit()
