@@ -27,6 +27,9 @@ func _initialize() -> void:
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	main = packed.instantiate()
 	root.add_child(main)
+
+## Se llama en el primer fotograma: hasta entonces la escena principal no ha ejecutado _ready.
+func _setup() -> void:
 	var db: DB = main.db
 	sim = Sim.new(db, 4242)
 	sim.new_game()
@@ -118,7 +121,10 @@ func _shot(name: String) -> void:
 	print("DISENO captura %s %dx%d" % [name, img.get_width(), img.get_height()])
 
 func _process(_delta: float) -> bool:
-	if sim == null or main == null:
+	if main == null:
+		return false
+	if sim == null:
+		_setup()
 		return false
 	# captura del fotograma anterior (ya dibujado)
 	if last_shot != "":
@@ -148,7 +154,7 @@ func _process(_delta: float) -> bool:
 		72: last_shot = "04c_construccion_fin"
 		76: last_shot = "05_entrega"
 		78:
-			main.hud._celebrate({"phase": 3, "buildings": ["steel_foundry", "coal_generator"], "recipes": ["steel_ingot", "steel_beam"]})
+			main.hud._celebrate({"phase": 3, "buildings": ["steel_foundry", "coal_generator"], "recipes": [sim.db.recipe_of_item("steel_ingot"), sim.db.recipe_of_item("steel_beam")]})
 		88: last_shot = "06_cartel_fase"
 		96: _focus(Vector2i(92, 96), 1.1)
 	if f >= ANIM_START and f < ANIM_START + ANIM_FRAMES:

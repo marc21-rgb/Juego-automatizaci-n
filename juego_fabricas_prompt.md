@@ -167,5 +167,5 @@ El aspecto de los objetos en la cinta, las animaciones y el diseño son **priori
 - Movimiento fluido, sin saltos ni efecto escalera.
 - Cintas animadas, y máquinas con volumen que se muevan y brillen al trabajar.
 - Animaciones al construir, entregar y desbloquear.
-- Nada del juego tapa carteles ni menús, y todo cabe en una pantalla vertical de 1080x2400.
+- Nada del juego tapa carteles ni menús, y la interfaz se adapta a cualquier móvil y orientación (aclaración del usuario, 14-dic-2026: 1080x2400 vertical es solo una resolución de prueba, no una obligación; no fijar la resolución). Ningún elemento puede quedar fuera de pantalla ni tapado en ningún tamaño.
 - Método: primero una escena de muestra con capturas y una animación corta, revisadas por Claude antes de enseñarlas. **Esperar el visto bueno del usuario antes de aplicar ese diseño a todo el juego**; mientras, seguir con lo demás.

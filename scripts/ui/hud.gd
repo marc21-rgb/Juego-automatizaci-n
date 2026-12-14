@@ -698,7 +698,10 @@ func _celebrate(e: Dictionary) -> void:
 	if e["recipes"].size() > 0:
 		var rn := []
 		for rid in e["recipes"]:
-			rn.append(sim.db.item_name(str(sim.db.recipes[str(rid)]["outputs"].keys()[0])))
+			var rr: Dictionary = sim.db.recipes.get(str(rid), {})
+			if rr.is_empty() or rr.get("outputs", {}).is_empty():
+				continue
+			rn.append(sim.db.item_name(str(rr["outputs"].keys()[0])))
 		body.append("Nuevas recetas: " + ", ".join(rn))
 	banner_title.text = "¡Fase %d desbloqueada!" % (int(e["phase"]) + 1)
 	banner_body.text = "\n".join(body) if body.size() > 0 else "Sigue ampliando la fábrica."

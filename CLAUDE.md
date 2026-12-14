@@ -33,5 +33,5 @@ Reglas permanentes (resumen de la especificación):
 ## Prioridad de diseño (norma del usuario, 14-dic-2026)
 - El aspecto de los objetos en la cinta, las animaciones y el diseño son prioridad, no un extra (detalle en `juego_fabricas_prompt.md`, sección "Prioridad: aspecto y animación").
 - Objetos isométricos centrados en la cinta, con forma y color propios, reconocibles de lejos; movimiento fluido sin saltos; cintas animadas; máquinas con volumen que se mueven y brillan; animaciones al construir, entregar y desbloquear.
-- Nada tapa carteles ni menús; todo cabe en una pantalla vertical de 1080x2400.
+- Nada tapa carteles ni menús; la interfaz se adapta a cualquier móvil y orientación (aclaración del usuario, 14-dic-2026: 1080x2400 vertical es solo una resolución de prueba, no una obligación; no fijar la resolución). Ningún elemento puede quedar fuera de pantalla ni tapado en ningún tamaño.
 - Primero escena de muestra (capturas + animación corta), revisada por Claude antes de enseñarla. Esperar el visto bueno del usuario antes de aplicar el diseño a todo el juego; mientras, seguir con lo demás.
