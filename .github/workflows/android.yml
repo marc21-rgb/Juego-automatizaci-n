@@ -55,7 +55,8 @@ jobs:
       - name: Importar proyecto
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
-          godot --headless --import 2>&1 | tail -40 || true
+          godot --headless --import >/dev/null 2>&1 || true
+          godot --headless --import 2>&1 | tail -25 || true
 
       - name: Tests GUT
         run: |
