@@ -246,7 +246,7 @@ vec3 item3d(int id, vec2 g) {
 static func items_v2() -> String:
 	var head := ITEMS.substr(0, ITEMS.find("void fragment()"))
 	# objetos apoyados encima de la bancada de la cinta (BELT_H en world_view.gd)
-	head = head.replace("uniform float alpha = 1.0;", "uniform float alpha = 1.0;\nuniform float iso_amt = 1.0;\nuniform float lift_px = 7.0;")
+	head = head.replace("uniform float alpha = 1.0;", "uniform float alpha = 1.0;\nuniform float iso_amt = 1.0;\nuniform float lift_px = 7.0;\nuniform int steps = 12;")
 	head = head.replace("vshape = INSTANCE_CUSTOM.z;", "vshape = INSTANCE_CUSTOM.z;\n\tVERTEX.y -= lift_px * iso_amt;")
 	return head + ITEM3D + """
 // del punto de pantalla p (con la altura z) al punto del suelo
@@ -258,7 +258,7 @@ void fragment() {
 	// en 2D la malla del cuadrado tiene la V hacia arriba: se invierte para que y crezca hacia abajo
 	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * 2.6;
 	int id = int(vshape + 0.5);
-	const int N = 12;
+	int N = steps;
 	const float ZMAX = 0.62;
 	float step_z = ZMAX / float(N);
 	float hit_z = -1.0;

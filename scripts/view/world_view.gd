@@ -939,6 +939,8 @@ func _process_body(delta: float) -> void:
 	if design_v2:
 		var ia := 1.0 if iso else 0.0
 		item_mat.set_shader_parameter("iso_amt", ia)
+		# nivel de detalle: de lejos los objetos son pequeños y bastan menos pasos
+		item_mat.set_shader_parameter("steps", 12 if zoom >= 0.8 else (8 if zoom >= 0.5 else 5))
 		glow_mat.set_shader_parameter("anim", t_anim)
 		_get_belt_mat().set_shader_parameter("anim", t_anim)
 		machines_fx.queue_redraw()
