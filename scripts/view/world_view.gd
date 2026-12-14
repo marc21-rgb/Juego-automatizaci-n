@@ -821,7 +821,9 @@ func _handle_event(e: Dictionary) -> void:
 		"objective":
 			var b2: Bld = sim.blds.get(sim.base_id)
 			if b2 != null:
-				add_fx("text", gp(b2.x + b2.size * 0.5, b2.y + b2.size * 0.5) + lift(60.0), Color(1, 0.9, 0.3), "Objetivo cumplido", 1.6)
+				# el texto ya sale en el aviso de arriba; aquí solo un destello (un texto en el mundo se cortaba en los bordes)
+				add_fx("burst", gp(b2.x + b2.size * 0.5, b2.y + b2.size * 0.5) + lift(20.0), Color(1, 0.9, 0.3), "", 0.9)
+				add_fx("ring", gp(b2.x + b2.size * 0.5, b2.y + b2.size * 0.5), Color(1, 0.9, 0.3), "", 1.0)
 		"phase_unlocked":
 			var b3: Bld = sim.blds.get(sim.base_id)
 			if b3 != null:
