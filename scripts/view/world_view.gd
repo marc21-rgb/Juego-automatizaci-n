@@ -253,13 +253,13 @@ func focus_tile(t: Vector2i) -> void:
 # =====================================================================
 # Dibujado: terreno y yacimientos
 # =====================================================================
-func _poly(ci: CanvasItem, pts: Array, col: Color) -> void:
+func _poly(ci, pts: Array, col: Color) -> void:
 	var arr := PackedVector2Array()
 	for p in pts:
 		arr.append(p)
 	ci.draw_colored_polygon(arr, col)
 
-func _loop(ci: CanvasItem, pts: Array, col: Color, w: float) -> void:
+func _loop(ci, pts: Array, col: Color, w: float) -> void:
 	var arr := PackedVector2Array()
 	for p in pts:
 		arr.append(p)
@@ -269,7 +269,12 @@ func _loop(ci: CanvasItem, pts: Array, col: Color, w: float) -> void:
 func _tile_pts(x: float, y: float, w: float = 1.0, h: float = 1.0) -> Array:
 	return [gp(x, y), gp(x + w, y), gp(x + w, y + h), gp(x, y + h)]
 
-func _draw_terrain(ci: CanvasItem) -> void:
+func _draw_terrain(node) -> void:
+	var ci := Batch.new()
+	_body_terrain(ci)
+	ci.flush(node, node.keep)
+
+func _body_terrain(ci) -> void:
 	_poly(ci, _tile_pts(0, 0, K.N, K.N), BG)
 	for i in range(K.N + 1):
 		var a := 0.055
@@ -280,7 +285,7 @@ func _draw_terrain(ci: CanvasItem) -> void:
 		ci.draw_line(gp(0, i), gp(K.N, i), c, 1.0)
 	_loop(ci, _tile_pts(0, 0, K.N, K.N), Color(0.24, 0.88, 1.0, 0.45), 3.0)
 
-func _draw_light(ci: CanvasItem) -> void:
+func _draw_light(ci) -> void:
 	if iso:
 		ci.draw_set_transform_matrix(Transform2D(Vector2(32, 16), Vector2(-32, 16), Vector2.ZERO))
 	else:
@@ -288,7 +293,7 @@ func _draw_light(ci: CanvasItem) -> void:
 	ci.draw_texture_rect(light_tex, Rect2(0, 0, K.N, K.N), false)
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 
-func _glyph(ci: CanvasItem, c: Vector2, shape: String, r: float, col: Color) -> void:
+func _glyph(ci, c: Vector2, shape: String, r: float, col: Color) -> void:
 	match shape:
 		"square":
 			_poly(ci, [c + Vector2(-r, -r), c + Vector2(r, -r), c + Vector2(r, r), c + Vector2(-r, r)], col)
@@ -309,7 +314,12 @@ func _glyph(ci: CanvasItem, c: Vector2, shape: String, r: float, col: Color) -> 
 		_:
 			ci.draw_circle(c, r, col)
 
-func _draw_nodes(ci: CanvasItem) -> void:
+func _draw_nodes(node) -> void:
+	var ci := Batch.new()
+	_body_nodes(ci)
+	ci.flush(node, node.keep)
+
+func _body_nodes(ci) -> void:
 	for n in sim.nodes:
 		var res: String = n["res"]
 		var col := sim.db.item_color(res)
@@ -351,7 +361,7 @@ func _entry_dir(x: int, y: int, d: int) -> int:
 			return (s + 2) % 4
 	return d
 
-func _strip(ci: CanvasItem, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill: Color, edge: Color) -> void:
+func _strip(ci, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill: Color, edge: Color) -> void:
 	var p0 := gpv(a + pd * hw)
 	var p1 := gpv(b + pd * hw)
 	var p2 := gpv(b - pd * hw)
@@ -360,7 +370,7 @@ func _strip(ci: CanvasItem, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill
 	ci.draw_line(p0, p1, edge, 1.3)
 	ci.draw_line(p3, p2, edge, 1.3)
 
-func draw_belt_tile(ci: CanvasItem, x: int, y: int, kind: int, d: int, flow: float, alpha: float = 1.0, entry: int = -1) -> void:
+func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: float = 1.0, entry: int = -1) -> void:
 	var c := Vector2(x + 0.5, y + 0.5)
 	var edge: Color = TIER_COL[kind]
 	var g := clampf(flow / 3.0, 0.0, 1.0)
@@ -396,7 +406,12 @@ func draw_belt_tile(ci: CanvasItem, x: int, y: int, kind: int, d: int, flow: flo
 		ci.draw_line(gpv(c + Vector2(-0.3, 0)), gpv(c + Vector2(0.3, 0)), col, 1.8)
 		ci.draw_line(gpv(c + Vector2(0, -0.3)), gpv(c + Vector2(0, 0.3)), col, 1.8)
 
-func _draw_belt_chunk(ci: CanvasItem, cx: int, cy: int) -> void:
+func _draw_belt_chunk(node, cx: int, cy: int) -> void:
+	var ci := Batch.new()
+	_body_belt_chunk(ci, cx, cy)
+	ci.flush(node, node.keep)
+
+func _body_belt_chunk(ci, cx: int, cy: int) -> void:
 	var x0 := cx * K.CHUNK
 	var y0 := cy * K.CHUNK
 	for y in range(y0, y0 + K.CHUNK):
@@ -415,7 +430,7 @@ func building_color(type: String) -> Color:
 		return Color.html(str(bd["color"]))
 	return Color.html(str(KIND_COL.get(bd["kind"], "#3de0ff")))
 
-func draw_box(ci: CanvasItem, x: float, y: float, s: float, h: float, accent: Color, alpha: float = 1.0) -> Vector2:
+func draw_box(ci, x: float, y: float, s: float, h: float, accent: Color, alpha: float = 1.0) -> Vector2:
 	var l := lift(h)
 	var pa := gp(x, y)
 	var pb := gp(x + s, y)
@@ -438,13 +453,13 @@ func draw_box(ci: CanvasItem, x: float, y: float, s: float, h: float, accent: Co
 		ci.draw_line(pd, pc, Color(edge.r, edge.g, edge.b, 0.55 * alpha), 1.2)
 	return gp(x + s * 0.5, y + s * 0.5) + l
 
-func _pl(ci: CanvasItem, c: Vector2, pts: Array, col: Color, w: float = 1.8) -> void:
+func _pl(ci, c: Vector2, pts: Array, col: Color, w: float = 1.8) -> void:
 	var arr := PackedVector2Array()
 	for p in pts:
 		arr.append(c + p)
 	ci.draw_polyline(arr, col, w, true)
 
-func draw_icon(ci: CanvasItem, c: Vector2, type: String, r: float, col: Color) -> void:
+func draw_icon(ci, c: Vector2, type: String, r: float, col: Color) -> void:
 	match type:
 		"miner_mk1", "miner_mk2":
 			_pl(ci, c, [Vector2(-r, -r * 0.6), Vector2(r, -r * 0.6), Vector2(0, r * 0.9), Vector2(-r, -r * 0.6)], col)
@@ -488,7 +503,12 @@ func draw_icon(ci: CanvasItem, c: Vector2, type: String, r: float, col: Color) -
 		_:
 			ci.draw_circle(c, r * 0.6, col)
 
-func _draw_bld_chunk(ci: CanvasItem, cx: int, cy: int) -> void:
+func _draw_bld_chunk(node, cx: int, cy: int) -> void:
+	var ci := Batch.new()
+	_body_bld_chunk(ci, cx, cy)
+	ci.flush(node, node.keep)
+
+func _body_bld_chunk(ci, cx: int, cy: int) -> void:
 	var list: Array = []
 	for b in sim.blds.values():
 		if b.x / K.CHUNK == cx and b.y / K.CHUNK == cy:
@@ -507,7 +527,7 @@ func _draw_bld_chunk(ci: CanvasItem, cx: int, cy: int) -> void:
 # =====================================================================
 # Superposición: selección, fantasmas, efectos
 # =====================================================================
-func _tile_diamond(ci: CanvasItem, x: float, y: float, s: float, fill: Color, edge: Color) -> void:
+func _tile_diamond(ci, x: float, y: float, s: float, fill: Color, edge: Color) -> void:
 	_poly(ci, _tile_pts(x, y, s, s), fill)
 	_loop(ci, _tile_pts(x, y, s, s), edge, 2.0)
 
@@ -515,7 +535,7 @@ func _ghost_anchor(type: String) -> Vector2i:
 	var s := int(sim.db.buildings[type]["size"])
 	return ghost_tile - Vector2i(s / 2, s / 2)
 
-func _draw_overlay(ci: CanvasItem) -> void:
+func _draw_overlay(ci) -> void:
 	var pulse := 0.5 + 0.5 * sin(t_anim * 5.0)
 	# selección
 	if selected_bld >= 0 and sim.blds.has(selected_bld):
