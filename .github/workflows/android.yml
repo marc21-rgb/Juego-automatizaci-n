@@ -99,10 +99,25 @@ jobs:
             sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null 2>&1 || true
             mkdir -p shots/dis
             xvfb-run -a -s "-screen 0 1080x2400x24" godot --rendering-driver opengl3 --path . -s res://tools/design_sample.gd 2>&1 | tee design.log | grep -E "DISENO|ERROR|SCRIPT" | head -60 || true
+            echo "VIDEO fotogramas: $(ls shots/dis/anim/f*.png 2>/dev/null | wc -l); ffmpeg: $(command -v ffmpeg || echo no-instalado)" | tee -a design.log
             if ls shots/dis/anim/f*.png >/dev/null 2>&1; then
-              ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "scale=540:-2" -c:v libx264 -pix_fmt yuv420p shots/dis_muestra.mp4 || true
-              ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "scale=300:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" shots/dis_muestra.gif || true
-              ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "select='not(mod(n,10))',scale=270:-1,tile=8x1" -frames:v 1 shots/dis_hoja_contacto.png || true
+              if command -v ffmpeg >/dev/null; then
+                ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "scale=540:-2" -c:v libx264 -pix_fmt yuv420p shots/dis_muestra.mp4 2>&1 | head -5 || true
+              fi
+              pip install -q pillow >/dev/null 2>&1 || true
+              python3 - <<'PY' 2>&1 | tee -a design.log
+              from PIL import Image
+              import glob
+              fr = sorted(glob.glob("shots/dis/anim/f*.png"))
+              sm = [Image.open(f).convert("RGB").resize((270, 600)) for f in fr]
+              sm[0].save("shots/dis_muestra.gif", save_all=True, append_images=sm[1:], duration=50, loop=0)
+              pick = sm[::10][:8]
+              sheet = Image.new("RGB", (270 * len(pick), 600))
+              for i, im in enumerate(pick):
+                  sheet.paste(im, (270 * i, 0))
+              sheet.save("shots/dis_hoja_contacto.png")
+              print("VIDEO gif y hoja de contacto creados")
+              PY
             fi
             for f in shots/dis/*.png; do [ -f "$f" ] && mv "$f" "shots/dis_$(basename "$f")"; done
           fi
@@ -131,7 +146,7 @@ jobs:
             echo '```'
             echo '## Escena de muestra de diseño'
             echo '```'
-            sed -e 's/\x1b\[[0-9;]*m//g' design.log 2>/dev/null | grep -E "DISENO|SCRIPT ERROR|Parse Error|ERROR" | head -40
+            sed -e 's/\x1b\[[0-9;]*m//g' design.log 2>/dev/null | grep -E "DISENO|VIDEO|SCRIPT ERROR|Parse Error|ERROR" | head -40
             echo '```'
             echo '## Registro del humo y del rendimiento'
             echo '```'
