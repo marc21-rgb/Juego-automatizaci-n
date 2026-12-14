@@ -91,7 +91,7 @@ func _ready() -> void:
 	audio.start_music()
 	fader = ColorRect.new()
 	fader.color = Color(0.01, 0.02, 0.05, 1.0)
-	fader.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fader.modulate.a = 0.0
 	fader.z_index = 500

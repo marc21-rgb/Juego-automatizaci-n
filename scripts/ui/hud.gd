@@ -295,7 +295,7 @@ func _build() -> void:
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 4)
 	banner.add_child(bv)
-	banner_title = UiKit.title("", 24, Color(1, 0.9, 0.4))
+	banner_title = UiKit.title("", 20, Color(1, 0.9, 0.4))
 	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	banner_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bv.add_child(banner_title)
@@ -759,6 +759,7 @@ func _celebrate(e: Dictionary) -> void:
 			rn.append(sim.db.item_name(str(rr["outputs"].keys()[0])))
 		body.append("Nuevas recetas: " + ", ".join(rn))
 	banner_body.custom_minimum_size.x = clampf(size.x - 70.0, 120.0, 380.0)
+	banner_title.custom_minimum_size.x = banner_body.custom_minimum_size.x
 	banner_title.text = "¡Fase %d desbloqueada!" % (int(e["phase"]) + 1)
 	banner_body.text = "\n".join(body) if body.size() > 0 else "Sigue ampliando la fábrica."
 	banner.visible = true
