@@ -19,7 +19,7 @@ func _tri_fan(pts: PackedVector2Array, col: Color) -> void:
 		verts.append(p)
 		cols.append(col)
 		if use_uv:
-			uvs.append(Vector2.ZERO)
+			uvs.append(Vector2(0.0, -1.0))
 	for i in range(1, n - 1):
 		idx.append(base)
 		idx.append(base + i)

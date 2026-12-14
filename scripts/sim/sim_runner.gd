@@ -11,6 +11,8 @@ var use_thread: bool = true
 var _acc: float = 0.0
 var _task: int = -1
 var _since_tick: float = 0.0
+## Media móvil del tiempo real entre actualizaciones: la interpolación visual se ajusta a ella, no a 0,1 s fijos.
+var avg_interval: float = 0.1
 
 func setup(p_sim: Sim) -> void:
 	sync()
@@ -31,6 +33,10 @@ func sync() -> void:
 		_since_tick = 0.0
 		ticked.emit()
 
+## Fracción de avance entre la última foto de la simulación y la siguiente (puede pasar de 1: extrapola).
+func visual_alpha() -> float:
+	return clampf(_since_tick / maxf(avg_interval, 0.03), 0.0, 1.35)
+
 func _process(delta: float) -> void:
 	if sim == null:
 		return
@@ -40,6 +46,8 @@ func _process(delta: float) -> void:
 	if _task != -1 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
+		if _since_tick > 0.02 and _since_tick < 0.6:
+			avg_interval = lerpf(avg_interval, _since_tick, 0.15)
 		_since_tick = 0.0
 		ticked.emit()
 	_acc = minf(_acc + minf(delta, 0.25) * speed, 2.0 * maxf(speed, 1.0))

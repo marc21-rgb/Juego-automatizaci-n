@@ -31,7 +31,6 @@ var obj_label: Label
 var obj_bar: ProgressBar
 var hint_label: Label
 var power_label: Label
-var power_panel: PanelContainer
 var top_right: HBoxContainer
 var jam_btn: Button
 var bottom_left: HBoxContainer
@@ -107,9 +106,10 @@ func _build() -> void:
 	margin.add_child(vb)
 
 	# --- fila superior
-	var top := HBoxContainer.new()
+	var top := HFlowContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", 6)
+	top.add_theme_constant_override("h_separation", 6)
+	top.add_theme_constant_override("v_separation", 6)
 	vb.add_child(top)
 	obj_panel = PanelContainer.new()
 	obj_panel.custom_minimum_size.x = 330
@@ -118,8 +118,13 @@ func _build() -> void:
 	var ov := VBoxContainer.new()
 	ov.add_theme_constant_override("separation", 2)
 	obj_panel.add_child(ov)
+	var head := HBoxContainer.new()
+	ov.add_child(head)
 	phase_label = UiKit.label("", 13, UiKit.NEON)
-	ov.add_child(phase_label)
+	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(phase_label)
+	power_label = UiKit.label("", 13)
+	head.add_child(power_label)
 	goal_box = HBoxContainer.new()
 	goal_box.add_theme_constant_override("separation", 10)
 	ov.add_child(goal_box)
@@ -131,18 +136,12 @@ func _build() -> void:
 	ov.add_child(obj_bar)
 	hint_label = UiKit.wrap_label("", 12, UiKit.WARN, 310)
 	ov.add_child(hint_label)
-	top.add_child(UiKit.spacer())
 	top_right = HBoxContainer.new()
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_right.add_theme_constant_override("separation", 6)
 	top_right.alignment = BoxContainer.ALIGNMENT_END
 	top_right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(top_right)
-	power_panel = PanelContainer.new()
-	power_label = UiKit.label("", 14)
-	power_panel.add_child(power_label)
-	power_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	top_right.add_child(power_panel)
 	var vista := UiKit.button("Vista")
 	vista.pressed.connect(func() -> void:
 		view.set_iso_mode(not view.iso)
@@ -207,9 +206,10 @@ func _build() -> void:
 	sc.add_child(cards_box)
 
 	# --- fila inferior
-	var bottom := HBoxContainer.new()
+	var bottom := HFlowContainer.new()
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.add_theme_constant_override("separation", 6)
+	bottom.add_theme_constant_override("h_separation", 6)
+	bottom.add_theme_constant_override("v_separation", 6)
 	vb.add_child(bottom)
 	bottom_left = HBoxContainer.new()
 	bottom_left.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,16 +236,17 @@ func _build() -> void:
 		view.undo()
 		refresh(true))
 	bottom_left.add_child(undo_btn)
-	bottom.add_child(UiKit.spacer())
 	toolbar = PanelContainer.new()
 	toolbar.visible = false
 	bottom.add_child(toolbar)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 4)
+	toolbar.add_child(tv)
+	tool_label = UiKit.wrap_label("", 13, UiKit.TEXT, 330)
+	tv.add_child(tool_label)
 	var th := HBoxContainer.new()
 	th.add_theme_constant_override("separation", 6)
-	toolbar.add_child(th)
-	tool_label = UiKit.wrap_label("", 13, UiKit.TEXT, 220)
-	tool_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	th.add_child(tool_label)
+	tv.add_child(th)
 	rot_btn = UiKit.button("Girar")
 	rot_btn.pressed.connect(func() -> void:
 		_click()
@@ -266,6 +267,7 @@ func _build() -> void:
 	toast = UiKit.label("", 16, Color.WHITE)
 	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	toast.position = Vector2(0, 118)
+	toast.z_index = 5
 	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
 	toast.add_theme_constant_override("outline_size", 6)
@@ -319,6 +321,21 @@ func _safe_insets() -> Vector4:
 	var r := maxf(float(ws.x - (sa.position.x + sa.size.x)), 0.0) / f
 	var b := maxf(float(ws.y - (sa.position.y + sa.size.y)), 0.0) / f
 	return Vector4(minf(l, 80.0), minf(t, 40.0), minf(r, 80.0), minf(b, 40.0))
+
+## Ajusta el ancho del cartel de objetivo: toda la fila en vertical, 330 en horizontal.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED and obj_panel != null:
+		var narrow := size.x < 520.0
+		obj_panel.custom_minimum_size.x = size.x - 12.0 if narrow else 330.0
+		obj_label.custom_minimum_size.x = obj_panel.custom_minimum_size.x - 20.0
+		hint_label.custom_minimum_size.x = obj_panel.custom_minimum_size.x - 20.0
+
+func _top_bottom_y() -> float:
+	var y := 0.0
+	for c in [obj_panel, top_right]:
+		var ctl: Control = c
+		y = maxf(y, ctl.global_position.y + ctl.size.y)
+	return y + 8.0
 
 func _click() -> void:
 	audio.sfx("clic")
@@ -633,8 +650,11 @@ func _on_message(text: String, kind: String) -> void:
 		"ok": col = Color(0.6, 1.0, 0.75)
 		"info": col = Color(0.8, 0.95, 1.0)
 	toast.add_theme_color_override("font_color", col)
-	toast.size.x = 0
-	toast.position.x = (size.x - toast.get_minimum_size().x) * 0.5
+	var tw_ := minf(size.x - 24.0, 440.0)
+	toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toast.custom_minimum_size.x = tw_
+	toast.size = Vector2(tw_, 0)
+	toast.position = Vector2((size.x - tw_) * 0.5, _top_bottom_y())
 	toast.modulate.a = 1.0
 	toast_t = 3.0
 	if kind == "error":

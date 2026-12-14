@@ -42,6 +42,14 @@ var selected_bld: int = -1
 var gather_tile: Vector2i = Vector2i(-1, -1)
 var hint_on: bool = true
 var ui_blocks: Callable
+## Diseño v2 (objetos con volumen, cintas animadas, máquinas con movimiento). Solo la escena de muestra lo activa.
+var design_v2: bool = false
+var fixed_dt: float = 0.0          # >0: reloj determinista (capturas y animación de muestra)
+var alpha_override: float = -1.0   # >=0: fuerza la interpolación (muestra)
+var build_anim: Dictionary = {}
+var machines_fx: DrawNode
+var belt_mat: ShaderMaterial
+var glow_mat: ShaderMaterial
 var alerts: Array = []
 
 # capas
@@ -158,6 +166,8 @@ func _build_layers() -> void:
 		for cx in range(cn):
 			var key := cx * 100 + cy
 			var bn := _dn(0, _draw_belt_chunk.bind(cx, cy))
+			if design_v2:
+				bn.material = _get_belt_mat()
 			belt_nodes[key] = bn
 			var un := _dn(20 + cx + cy, _draw_bld_chunk.bind(cx, cy))
 			bld_nodes[key] = un
@@ -167,14 +177,14 @@ func _build_layers() -> void:
 	mm.use_colors = true
 	mm.use_custom_data = true
 	var q := QuadMesh.new()
-	q.size = Vector2(15, 15)
+	q.size = Vector2(26, 26) if design_v2 else Vector2(15, 15)
 	mm.mesh = q
 	mm.instance_count = Sim.MAX_RENDER_ITEMS
 	mm.visible_instance_count = 0
 	items_mm = MultiMeshInstance2D.new()
 	items_mm.multimesh = mm
 	var sh := Shader.new()
-	sh.code = Shaders.ITEMS
+	sh.code = Shaders.items_v2() if design_v2 else Shaders.ITEMS
 	item_mat = ShaderMaterial.new()
 	item_mat.shader = sh
 	items_mm.material = item_mat
@@ -195,18 +205,29 @@ func _build_layers() -> void:
 	glow_mm = MultiMeshInstance2D.new()
 	glow_mm.multimesh = gm
 	var gs := Shader.new()
-	gs.code = Shaders.GLOW
+	gs.code = Shaders.GLOW_V2 if design_v2 else Shaders.GLOW
 	var gmat := ShaderMaterial.new()
 	gmat.shader = gs
 	glow_mm.material = gmat
+	glow_mat = gmat
 	glow_mm.z_index = 50
 	add_child(glow_mm)
 	RenderingServer.canvas_item_set_custom_rect(glow_mm.get_canvas_item(), true, Rect2(-40000, -40000, 80000, 80000))
+	if design_v2:
+		machines_fx = _dn(45, _draw_machines_fx)
 	overlay = _dn(70, _draw_overlay)
 	# luz
 	light_img = Image.create(K.N, K.N, false, Image.FORMAT_RGBA8)
 	light_img.fill(Color(0.016, 0.03, 0.07, 0.9))
 	light_tex = ImageTexture.create_from_image(light_img)
+
+func _get_belt_mat() -> ShaderMaterial:
+	if belt_mat == null:
+		var bs := Shader.new()
+		bs.code = Shaders.BELT_V2
+		belt_mat = ShaderMaterial.new()
+		belt_mat.shader = bs
+	return belt_mat
 
 func _dn(z: int, fn: Callable) -> DrawNode:
 	var n := DrawNode.new()
@@ -370,8 +391,36 @@ func _strip(ci, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill: Color, edg
 	ci.draw_line(p0, p1, edge, 1.3)
 	ci.draw_line(p3, p2, edge, 1.3)
 
+## Mitad de cinta con UV (u a lo largo, v a lo ancho + 2*nivel) y bordes elevados.
+func _strip_v2(ci: Batch, a: Vector2, b: Vector2, pd: Vector2, hw: float, u0: float, u1: float, tier: Color, flow: float, kind: int) -> void:
+	var p0 := gpv(a + pd * hw)
+	var p1 := gpv(b + pd * hw)
+	var p2 := gpv(b - pd * hw)
+	var p3 := gpv(a - pd * hw)
+	var cls := float(kind - 1) * 2.0
+	ci.quad_uv(PackedVector2Array([p0, p1, p2, p3]), PackedVector2Array([Vector2(u0, cls), Vector2(u1, cls), Vector2(u1, cls + 1.0), Vector2(u0, cls + 1.0)]), Color(tier.r, tier.g, tier.b, flow))
+	var l := lift(2.6)
+	var wall := Color(tier.r * 0.28, tier.g * 0.28, tier.b * 0.28, 1.0)
+	var rail := Color(tier.r, tier.g, tier.b, 0.95)
+	for side in [[p0, p1], [p3, p2]]:
+		var q0: Vector2 = side[0]
+		var q1: Vector2 = side[1]
+		ci.draw_colored_polygon(PackedVector2Array([q0, q1, q1 + l, q0 + l]), wall)
+		ci.draw_line(q0 + l, q1 + l, rail, 1.5)
+
 func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: float = 1.0, entry: int = -1) -> void:
 	var c := Vector2(x + 0.5, y + 0.5)
+	if design_v2 and kind <= 3 and ci is Batch and ci.use_uv:
+		var f0 := Vector2(K.DX[d], K.DY[d])
+		var p0v := Vector2(-f0.y, f0.x)
+		var e0 := entry if entry >= 0 else _entry_dir(x, y, d)
+		var ef0 := Vector2(K.DX[e0], K.DY[e0])
+		var ep0 := Vector2(-ef0.y, ef0.x)
+		var tier: Color = TIER_COL[kind]
+		var g0 := clampf(flow / 3.0, 0.0, 1.0)
+		_strip_v2(ci, c - ef0 * 0.5, c, ep0, 0.32, 0.0, 0.5, tier, g0, kind)
+		_strip_v2(ci, c, c + f0 * 0.5, p0v, 0.32, 0.5, 1.0, tier, g0, kind)
+		return
 	var edge: Color = TIER_COL[kind]
 	var g := clampf(flow / 3.0, 0.0, 1.0)
 	var fill := Color(0.06, 0.1, 0.17).lerp(Color(edge.r * 0.55, edge.g * 0.55, edge.b * 0.55), g * 0.7)
@@ -408,6 +457,7 @@ func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: f
 
 func _draw_belt_chunk(node, cx: int, cy: int) -> void:
 	var ci := Batch.new()
+	ci.use_uv = design_v2
 	_body_belt_chunk(ci, cx, cy)
 	ci.flush(node, node.keep)
 
@@ -515,6 +565,8 @@ func _body_bld_chunk(ci, cx: int, cy: int) -> void:
 			list.append(b)
 	list.sort_custom(func(a, b): return (a.x + a.y) < (b.x + b.y))
 	for b in list:
+		if build_anim.has(b.id):
+			continue
 		var col := building_color(b.type)
 		if b.type == "base":
 			col = Color.html(PHASE_COL[clampi(sim.phase, 0, 7)])
@@ -639,6 +691,11 @@ func _draw_overlay(ci) -> void:
 					var d1: Vector2 = f["pos"] + Vector2(cos(ang), sin(ang)) * (6.0 + 30.0 * u)
 					var d2: Vector2 = f["pos"] + Vector2(cos(ang), sin(ang)) * (14.0 + 42.0 * u)
 					ci.draw_line(d1, d2, Color(col4.r, col4.g, col4.b, 1.0 - u), 2.0)
+			"rise":
+				var rp: Vector2 = f["pos"] + Vector2(0, -46.0 * u * (2.0 - u))
+				var rc: Color = f["col"]
+				_glyph(ci, rp + Vector2(1.5, 2.5), str(f["text"]), 7.0, Color(0, 0, 0, 0.35 * (1.0 - u)))
+				_glyph(ci, rp, str(f["text"]), 7.0, Color(rc.r, rc.g, rc.b, 1.0 - u * u))
 			"text":
 				var tp: Vector2 = f["pos"] + Vector2(0, -30.0 * u - 10.0)
 				ci.draw_string(ThemeDB.fallback_font, tp, str(f["text"]), HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color(col4.r, col4.g, col4.b, 1.0 - u * u))
@@ -705,11 +762,18 @@ func _handle_event(e: Dictionary) -> void:
 			var type := str(e["type"])
 			var s := int(sim.db.buildings[type]["size"])
 			add_fx("burst", gp(float(e["x"]) + s * 0.5, float(e["y"]) + s * 0.5), building_color(type), "", 0.6)
+			if design_v2:
+				var nb := sim.building_at(int(e["x"]), int(e["y"]))
+				if nb != null:
+					build_anim[nb.id] = t_anim
 		"deliver":
 			if fx.size() < 12:
 				var b: Bld = sim.blds.get(sim.base_id)
 				if b != null:
-					add_fx("ring", gp(b.x + b.size * 0.5, b.y + b.size * 0.5), sim.db.item_color(str(e["item"])), "", 0.6)
+					var ic := sim.db.item_color(str(e["item"]))
+					add_fx("ring", gp(b.x + b.size * 0.5, b.y + b.size * 0.5), ic, "", 0.6)
+					if design_v2:
+						add_fx("rise", gp(b.x + b.size * 0.5, b.y + b.size * 0.5) + lift(14.0), ic, str(sim.db.items[str(e["item"])]["shape"]), 0.9)
 		"objective":
 			var b2: Bld = sim.blds.get(sim.base_id)
 			if b2 != null:
@@ -729,8 +793,16 @@ func _handle_event(e: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	if fixed_dt > 0.0:
+		delta = fixed_dt
 	t_anim += delta
-	item_mat.set_shader_parameter("alpha", clampf(runner.time_since_tick() / K.DT, 0.0, 1.0))
+	if design_v2:
+		var ia := 1.0 if iso else 0.0
+		item_mat.set_shader_parameter("iso_amt", ia)
+		glow_mat.set_shader_parameter("anim", t_anim)
+		_get_belt_mat().set_shader_parameter("anim", t_anim)
+		machines_fx.queue_redraw()
+	item_mat.set_shader_parameter("alpha", alpha_override if alpha_override >= 0.0 else runner.visual_alpha())
 	# redibujar lo editado
 	if sim.dirty_all:
 		sim.dirty_all = false
@@ -1083,3 +1155,72 @@ func _tap(t: Vector2i) -> void:
 		gather_tile = t
 		message.emit("Recolectando madera (10 por minuto)", "info")
 	selection_changed.emit()
+
+
+# =====================================================================
+# Diseño v2: máquinas con movimiento (se redibuja cada fotograma)
+# =====================================================================
+func _gear(ci, c: Vector2, r: float, ang: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in range(12):
+		var rr := r if i % 2 == 0 else r * 0.68
+		var a := ang + TAU * float(i) / 12.0
+		pts.append(c + Vector2(cos(a), sin(a) * (0.55 if iso else 1.0)) * rr)
+	ci.draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.9))
+	ci.draw_circle(c, r * 0.28, Color(0.03, 0.05, 0.1, 1.0))
+
+func _ease_back(u: float) -> float:
+	var c1 := 1.9
+	var c3 := c1 + 1.0
+	return 1.0 + c3 * pow(u - 1.0, 3.0) + c1 * pow(u - 1.0, 2.0)
+
+func _draw_machines_fx(node) -> void:
+	var ci := Batch.new()
+	var vs := get_viewport_rect().size
+	var view_rect := Rect2(-position / zoom, vs / zoom).grow(120.0)
+	# construcción: crecen con rebote
+	for id in build_anim.keys():
+		var b: Bld = sim.blds.get(id)
+		if b == null:
+			build_anim.erase(id)
+			continue
+		var u := (t_anim - float(build_anim[id])) / 0.6
+		if u >= 1.0:
+			build_anim.erase(id)
+			var key := (b.x / K.CHUNK) * 100 + b.y / K.CHUNK
+			if bld_nodes.has(key):
+				bld_nodes[key].queue_redraw()
+			continue
+		var col0 := building_color(b.type)
+		var hh: float = (8.0 + 5.0 * b.size) if iso else 0.0
+		var k := clampf(_ease_back(clampf(u, 0.0, 1.0)), 0.0, 1.25)
+		var cc := draw_box(ci, b.x, b.y, b.size, maxf(hh * k, 0.5), col0, clampf(u * 3.0, 0.0, 1.0))
+		if u > 0.5:
+			draw_icon(ci, cc, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col0)
+	# máquinas trabajando: suben y bajan, engranaje que gira y barra de progreso
+	for b in sim.bld_list:
+		if b.type == "base" or b.type == "storage":
+			continue
+		if not (b.active or b.running):
+			continue
+		if build_anim.has(b.id):
+			continue
+		var cg: Vector2 = b.center_grid()
+		var sp := gp(cg.x, cg.y)
+		if not view_rect.has_point(sp):
+			continue
+		var col := building_color(b.type)
+		var base_h: float = (8.0 + 5.0 * b.size) if iso else 0.0
+		var bob := (1.3 + 1.3 * sin(t_anim * 6.0 + float(b.id) * 1.7)) if iso else 0.0
+		var top_c := draw_box(ci, b.x, b.y, b.size, base_h + bob, col)
+		draw_icon(ci, top_c, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col)
+		var gr := 3.2 * float(b.size) + 2.0
+		_gear(ci, top_c + Vector2(-gr * 1.3, gr * 0.5), gr, t_anim * 4.0 * (1.0 if b.id % 2 == 0 else -1.0), col)
+		if b.recipe != "" and sim.db.recipes.has(b.recipe):
+			var cyc := float(sim.db.recipes[b.recipe]["cycle"])
+			var pr := clampf(b.progress / maxf(cyc, 0.1), 0.0, 1.0)
+			var bw := 8.0 * float(b.size) + 6.0
+			var bp := top_c + Vector2(-bw * 0.5, gr * 1.9)
+			ci.draw_line(bp, bp + Vector2(bw, 0), Color(0, 0, 0, 0.55), 3.0)
+			ci.draw_line(bp, bp + Vector2(bw * pr, 0), Color(col.r, col.g, col.b, 1.0), 3.0)
+	ci.flush(node, node.keep)

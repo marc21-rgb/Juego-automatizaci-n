@@ -105,3 +105,92 @@ void fragment() {
 	COLOR = vec4(vcol.rgb, a * a * vcol.a * pulse);
 }
 """
+
+
+## ---- Diseño v2 (muestra pendiente de visto bueno) ----
+## Piezas con volumen: cara superior elevada, grosor, brillo, sombra en la cinta y halo para verlas de lejos.
+static func items_v2() -> String:
+	var head := ITEMS.substr(0, ITEMS.find("void fragment()"))
+	return head + """
+uniform float iso_amt = 1.0;
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.6;
+	int id = int(vshape + 0.5);
+	float lift = 0.30 * iso_amt + 0.03;
+	vec2 sp = (p - vec2(0.04, 0.55 * iso_amt + 0.05)) * vec2(1.0, mix(1.0, 2.3, iso_amt));
+	float sh = (1.0 - smoothstep(0.0, 0.9, length(sp))) * 0.42;
+	float dtop = shape(id, (p - vec2(0.0, -lift) * 0.5) / 0.9) * 0.9;
+	float dbase = shape(id, (p + vec2(0.0, lift) * 0.5) / 0.9) * 0.9;
+	float a_top = 1.0 - smoothstep(-0.03, 0.07, dtop);
+	float a_base = 1.0 - smoothstep(-0.03, 0.07, dbase);
+	vec3 base = vcol.rgb;
+	float shade = clamp(0.55 - (p.y + lift) * 0.4 - p.x * 0.12, 0.0, 1.0);
+	vec3 top_c = mix(base * 0.78, mix(base, vec3(1.0), 0.5), shade);
+	float rim = smoothstep(-0.18, -0.01, dtop);
+	top_c = mix(top_c, base * 0.4, rim * 0.6);
+	float spec = (1.0 - smoothstep(0.0, 0.26, length(p - vec2(-0.26, -lift * 0.5 - 0.3)))) * 0.5;
+	top_c += vec3(spec);
+	vec3 side_c = base * 0.38;
+	vec3 col = mix(side_c, top_c, a_top);
+	float a = max(a_base, a_top);
+	float halo = (1.0 - smoothstep(0.0, 1.0, min(dtop, dbase))) * 0.2;
+	float ua = clamp(sh + halo, 0.0, 0.7);
+	vec3 urgb = (vec3(0.0) * sh + base * halo) / (sh + halo + 0.0001);
+	float ao = a + ua * (1.0 - a);
+	vec3 orgb = (col * a + urgb * ua * (1.0 - a)) / max(ao, 0.0001);
+	COLOR = vec4(orgb, ao);
+}
+"""
+
+## Cinta animada: bordes elevados y franjas en V que avanzan a la velocidad real de cada nivel.
+const BELT_V2 := """
+shader_type canvas_item;
+uniform float anim = 0.0;
+varying vec4 vcol;
+varying vec2 vuv;
+void vertex() {
+	vcol = COLOR;
+	vuv = UV;
+}
+void fragment() {
+	if (vuv.y < -0.5) {
+		COLOR = vcol;
+	} else {
+		float cls = floor(vuv.y * 0.5 + 0.01);
+		float v = vuv.y - cls * 2.0;
+		float speed = 0.5;
+		if (cls > 1.5) speed = 1.0;
+		if (cls > 2.5) speed = 2.25;
+		float c = abs(v - 0.5) * 1.1;
+		float ph = fract(vuv.x * 2.0 - anim * speed * 2.0 + c);
+		float band = smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.20, 0.32, ph));
+		float edge = smoothstep(0.36, 0.46, abs(v - 0.5));
+		float g = vcol.a;
+		vec3 tier = vcol.rgb;
+		vec3 dark = vec3(0.045, 0.075, 0.13);
+		vec3 col = mix(dark, tier * 0.5, g * 0.6);
+		col += tier * band * (0.28 + 0.45 * g);
+		col = mix(col, tier, edge * 0.7);
+		COLOR = vec4(col, 1.0);
+	}
+}
+"""
+
+const GLOW_V2 := """
+shader_type canvas_item;
+render_mode blend_add;
+uniform float anim = 0.0;
+varying vec4 vcol;
+varying float vph;
+void vertex() {
+	vcol = COLOR;
+	vph = INSTANCE_CUSTOM.x;
+}
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float d = length(p);
+	float pulse = 0.65 + 0.35 * sin(anim * 3.0 + vph);
+	float a = 1.0 - smoothstep(0.0, 1.0, d);
+	COLOR = vec4(vcol.rgb, a * a * vcol.a * pulse);
+}
+"""

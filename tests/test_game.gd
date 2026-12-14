@@ -32,7 +32,10 @@ func test_same_seed_same_world():
 	b.new_game()
 	assert_eq(a.nodes.size(), b.nodes.size())
 	assert_eq(a.nodes[3]["x"], b.nodes[3]["x"])
-	assert_eq(a.nodes[3]["purity"], b.nodes[3]["purity"])
+	for i in range(a.nodes.size()):
+		assert_eq(a.nodes[i]["x"], b.nodes[i]["x"], "x del yacimiento %d" % i)
+		assert_eq(a.nodes[i]["purity"], b.nodes[i]["purity"], "pureza del yacimiento %d" % i)
+	assert_eq(a.forest, b.forest, "mismo bosque")
 
 func test_locked_building_rejected():
 	var s := Sim.new(DB.new(), 77)
