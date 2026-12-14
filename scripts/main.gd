@@ -55,15 +55,18 @@ func _ready() -> void:
 	view.hint_on = bool(settings.get("hints", true))
 	_apply_view_state(view_state)
 	hud = Hud.new()
+	hud.z_index = 200   # la interfaz siempre por encima de cintas, objetos y efectos del mundo (que usan z_index hasta 70)
 	add_child(hud)
 	hud.setup(sim, runner, view, audio, settings)
 	modals = Modals.new()
+	modals.z_index = 300
 	add_child(modals)
 	modals.setup(sim, runner, view, audio, hud, settings, debug_menu)
 	catch_label = UiKit.label("", 18, UiKit.WARN)
 	catch_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	catch_label.position = Vector2(size.x * 0.5 - 160, 150)
 	catch_label.visible = false
+	catch_label.z_index = 400
 	add_child(catch_label)
 	hud.request_menu.connect(func() -> void: modals.open_menu())
 	hud.request_stock.connect(func() -> void: modals.open_stock())

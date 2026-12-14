@@ -112,7 +112,9 @@ func _process(_delta: float) -> bool:
 			print("SMOKE render: llamadas de dibujo=%d, primitivas=%d, objetos=%d, tiempo de proceso=%.1f ms" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 			print("SMOKE diag vista: iso=%s zoom=%.2f pos=%s scale=%s" % [str(main.view.iso), main.view.zoom, str(main.view.position), str(main.view.scale)])
 		180: _shot("09_escenario_iso")
-		181: main.view.set_iso_mode(false)
+		182: main.hud._celebrate({"phase": 1, "buildings": ["splitter", "merger", "bridge", "storage"], "recipes": ["smelt_copper", "screw", "wire", "cable", "concrete"]})
+		196: _shot("09b_cartel_sobre_cintas")
+		197: main.view.set_iso_mode(false)
 		200: _shot("10_escenario_cenital")
 		201:
 			main.view.set_iso_mode(true)
