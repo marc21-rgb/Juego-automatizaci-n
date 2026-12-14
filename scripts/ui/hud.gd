@@ -71,7 +71,7 @@ func setup(p_sim: Sim, p_runner: SimRunner, p_view: WorldView, p_audio: Audio, p
 	audio = p_audio
 	settings = p_settings
 	theme = UiKit.make_theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build()
 	view.ui_blocks = Callable(self, "blocks")
@@ -93,7 +93,7 @@ func rebind(p_sim: Sim) -> void:
 # =====================================================================
 func _build() -> void:
 	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for s in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + s, 6)
@@ -110,6 +110,7 @@ func _build() -> void:
 	vb.add_child(top)
 	obj_panel = PanelContainer.new()
 	obj_panel.custom_minimum_size.x = 330
+	obj_panel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(obj_panel)
 	var ov := VBoxContainer.new()
 	ov.add_theme_constant_override("separation", 2)
@@ -132,10 +133,12 @@ func _build() -> void:
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_right.add_theme_constant_override("separation", 6)
 	top_right.alignment = BoxContainer.ALIGNMENT_END
+	top_right.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	top.add_child(top_right)
 	power_panel = PanelContainer.new()
 	power_label = UiKit.label("", 14)
 	power_panel.add_child(power_label)
+	power_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top_right.add_child(power_panel)
 	var vista := UiKit.button("Vista")
 	vista.pressed.connect(func() -> void:

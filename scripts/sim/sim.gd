@@ -623,7 +623,7 @@ func copy_region(x0: int, y0: int, x1: int, y1: int) -> Dictionary:
 	var bx := maxi(x0, x1)
 	var by := maxi(y0, y1)
 	var bp := {"w": bx - ax + 1, "h": by - ay + 1, "bld": [], "belts": []}
-	for b in bld_list:
+	for b in blds.values():
 		if b.type == "base":
 			continue
 		if b.x >= ax and b.y >= ay and b.x + b.size - 1 <= bx and b.y + b.size - 1 <= by:

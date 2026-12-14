@@ -23,7 +23,7 @@ var catch_label: Label
 var catch_total: int = 0
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_set_scale()
 	get_tree().set_auto_accept_quit(false)
 	if OS.has_feature("android"):

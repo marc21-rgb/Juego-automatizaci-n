@@ -105,6 +105,11 @@ func _process(_delta: float) -> bool:
 			main.runner.sync()
 			main._swap_sim(sim, {})
 			main.view.focus_tile(Vector2i(40, 40))
+		175:
+			var mm: MultiMesh = main.view.items_mm.multimesh
+			print("SMOKE diag items: sim.item_n=%d mm.visible=%d mm.count=%d buf=%d ticks=%d paused=%s runner_sim_ok=%s" % [main.sim.item_n, mm.visible_instance_count, mm.instance_count, mm.buffer.size(), main.sim.tick_count, str(main.runner.paused), str(main.runner.sim == main.sim)])
+			print("SMOKE diag primer item: ", main.sim.item_buf.slice(0, 16))
+			print("SMOKE diag vista: iso=%s zoom=%.2f pos=%s scale=%s" % [str(main.view.iso), main.view.zoom, str(main.view.position), str(main.view.scale)])
 		180: _shot("09_escenario_iso")
 		181: main.view.set_iso_mode(false)
 		200: _shot("10_escenario_cenital")
