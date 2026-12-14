@@ -24,6 +24,6 @@ Descartado por poco impacto o por riesgo: reescribir la simulación en C# o GDEx
 - **Scripts por fotograma** (escenario de 554 edificios y unos 1500 objetos en cinta): unos 1,2 ms antes y después, con un presupuesto de 16 ms. Antes, el redibujado del brillo de las cintas costaba 0,2 ms de media, pero llegaba en picos; ahora cuesta 0. El fotograma completo es casi todo dibujado por software del runner: p95 de 164 ms antes y 98 ms después en ese runner, una cifra que no sirve para un móvil.
 - **Simulación:** 3,6-6 ms por tick en su propio hilo, con un presupuesto de 100 ms.
 - **Memoria estática:** 67,5 MB antes y 67,3 MB después.
-- **APK:** 26,0 MB antes. La música pasa de 3,7 MB en WAV a 0,37 MB en OGG; el tamaño nuevo saldrá en la release.
-- **Partida automática:** supera las fases 1 a 6. Las fases 7 y 8 fallaban por una limitación del bot (recetas de 4 ingredientes), no del juego; ya está corregida.
+- **APK:** 26,5 MB (build 42). La música pasa de 3,7 MB en WAV a 0,37 MB en OGG. El de 26,0 MB del paso 0 todavía no llevaba audio ni casi nada del juego, así que no es comparable: casi todo el APK es el motor Godot.
+- **Partida automática:** VICTORIA, con las 8 fases superadas, 0 errores y 92 min de juego simulado.
 - **Interfaz:** 0 problemas en 7 tamaños x 6 pantallas. Tests: 43 de 43.

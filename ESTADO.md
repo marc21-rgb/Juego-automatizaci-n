@@ -66,9 +66,11 @@ Ver sección 8 de `juego_fabricas_prompt.md`: 1 datos JSON y script de equilibri
 ## MEJORAS.md aplicado (14-dic-2026)
 Auditoría en `AUDITORIA.md`. Hecho: diseño v2 por defecto; objetos de cinta más grandes, separados una casilla y con contorno; siluetas y colores propios por máquina; flechas de entrada y salida; brillo de cintas por textura (sin redibujar); nivel de detalle de las máquinas animadas; avisos de atasco solo los visibles; paneles opacos; cinta que se gira sola hacia el edificio de al lado; arranque sin espera; música en OGG; partida automática (`tools/autoplay.gd`) y perfilado por partes en CI.
 Lista de `MEJORAS.md`:
-1. Partida automática hasta la victoria: fases 1-6 comprobadas; 7-8 pendientes de la ejecución tras corregir el bot. Regala los materiales de construcción e inyecta los ingredientes en las cintas de entrada.
+1. Partida automática hasta la victoria: COMPROBADA (8 fases, 0 errores, 92 min de juego simulado). Regala los materiales de construcción e inyecta los ingredientes en las cintas de entrada.
 2. Controles táctiles: NO comprobados en un móvil real; solo la lógica, por tests.
 3. Guardar y cargar: tests de guardado y carga. Que actualizar el APK no borre la partida NO está comprobado en un móvil (misma firma y mismo paquete, así que debería conservarse).
 4. Capturas sin textos cortados: prueba de tamaños con 0 problemas; las capturas son de pantallas y fases sueltas, no de cada fase.
 5. Rendimiento con 500 edificios: medido en el runner de CI, no en un móvil.
 6. Versión final sin menú de depuración: el flujo genera dos APK (prueba y final).
+
+APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comprobado en su `data/build.json`; `-prueba` con él). 26,5 MB.
