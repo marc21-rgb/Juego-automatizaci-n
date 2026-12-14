@@ -98,3 +98,7 @@ APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comproba
 - Pulido: sombras suaves bajo los edificios, humo en las máquinas con chimenea mientras trabajan, chispas al entregar a la Base, suelo con variación suave y piedrecitas, la cámara se desliza al ir a un atasco, vibración corta al construir.
 - Rendimiento (servidor, dibujado por software, no es un móvil): fotograma normal 64,7 ms frente a 68,5 ms del diseño antiguo; de lejos 62,9 frente a 42,5 ms por el shader de objetos 3D, así que de lejos ahora usa menos pasos (12/8/5 según el zoom). 46/46 tests, victoria en la partida automática, adaptación 0 problemas.
 - APK v1.0.0-build56. Con menos pasos de lejos el servidor no mejora (lejos 68 ms, normal 70 ms; el dibujado por software no se parece a una GPU de móvil). Sin medir en un móvil real.
+
+## Moverse con dos dedos al construir (14-dic-2026, pedido por el usuario)
+- Con una herramienta activa (cintas, construir, demoler, copiar), un dedo traza o coloca y dos dedos mueven la vista. El zoom con dos dedos solo empieza si los dedos se separan o se juntan más de un 12 %, para poder deslizar sin hacer zoom sin querer. Si se levanta uno de los dos dedos, el otro sigue moviendo la vista y nunca pone cintas. Los textos de ayuda de cada herramienta lo explican.
+- Sin probar en un móvil real (los gestos táctiles no se pueden simular en el servidor).

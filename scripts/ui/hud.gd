@@ -11,10 +11,10 @@ signal request_upgrade
 
 const CATS := [["extractor", "Extracción"], ["processor", "Máquinas"], ["generator", "Energía"], ["logistics", "Logística"], ["belt", "Cintas"]]
 const TOOL_HELP := {
-	WorldView.Tool.BUILD: "Toca el mapa para mover el fantasma. Gira y pulsa Colocar.",
-	WorldView.Tool.BELT: "Arrastra con un dedo para trazar la cinta; al soltar se coloca.",
-	WorldView.Tool.DEMOLISH: "Toca o arrastra sobre lo que quieras demoler (devuelve el 100 %).",
-	WorldView.Tool.COPY: "Arrastra para marcar la zona que quieres copiar.",
+	WorldView.Tool.BUILD: "Toca el mapa para mover el fantasma. Gira y pulsa Colocar. Dos dedos: moverte y zoom.",
+	WorldView.Tool.BELT: "Un dedo: traza la cinta (al soltar se coloca). Dos dedos: moverte y zoom.",
+	WorldView.Tool.DEMOLISH: "Toca o arrastra sobre lo que quieras demoler (devuelve el 100 %). Dos dedos: moverte.",
+	WorldView.Tool.COPY: "Arrastra para marcar la zona que quieres copiar. Dos dedos: moverte.",
 	WorldView.Tool.PASTE: "Mueve el fantasma, gira y pulsa Colocar para pegar la copia.",
 }
 

@@ -82,6 +82,8 @@ var press_pos: Vector2 = Vector2.ZERO
 var press_moved: bool = false
 var multi_used: bool = false
 var pinch_dist: float = 0.0
+var pinch_start: float = 0.0
+var pinch_zooming: bool = false
 var pinch_center: Vector2 = Vector2.ZERO
 var ignored: Dictionary = {}
 var mouse_down: bool = false
@@ -1136,6 +1138,8 @@ func _down(idx: int, pos: Vector2) -> void:
 		var a: Vector2 = touches[ks[0]]
 		var b: Vector2 = touches[ks[1]]
 		pinch_dist = a.distance_to(b)
+		pinch_start = pinch_dist
+		pinch_zooming = false
 		pinch_center = (a + b) * 0.5
 
 func _up(idx: int, pos: Vector2) -> void:
@@ -1159,7 +1163,11 @@ func _move(idx: int, pos: Vector2, rel: Vector2) -> void:
 		var b: Vector2 = touches[ks[1]]
 		var d := a.distance_to(b)
 		var c := (a + b) * 0.5
-		if pinch_dist > 1.0 and d > 1.0:
+		# con dos dedos se desliza; el zoom solo empieza si los dedos se separan o juntan de verdad
+		if not pinch_zooming and pinch_start > 1.0 and absf(d / pinch_start - 1.0) > 0.12:
+			pinch_zooming = true
+			pinch_dist = d
+		if pinch_zooming and pinch_dist > 1.0 and d > 1.0:
 			set_zoom_at(zoom * d / pinch_dist, c)
 		cam -= (c - pinch_center) / zoom
 		apply_camera()
@@ -1167,6 +1175,9 @@ func _move(idx: int, pos: Vector2, rel: Vector2) -> void:
 		pinch_center = c
 		return
 	if multi_used:
+		# si se levanta uno de los dos dedos, el otro sigue moviendo la vista (nunca pone cintas)
+		cam -= rel / zoom
+		apply_camera()
 		return
 	if not press_moved and pos.distance_to(press_pos) > 14.0:
 		press_moved = true
