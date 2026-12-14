@@ -107,42 +107,221 @@ void fragment() {
 """
 
 
-## ---- Diseño v2 (muestra pendiente de visto bueno) ----
-## Piezas con volumen: cara superior elevada, grosor, brillo, sombra en la cinta y halo para verlas de lejos.
+## ---- Diseño v2: piezas en 3D isométrico ----
+## Cada objeto es un relieve (huella en el suelo + altura) que se recorre en vertical:
+## cara de arriba iluminada según su inclinación, laterales más oscuros, sombra en la cinta y contorno claro.
+const ITEM3D := """
+// huella (distancia con signo en el suelo) y altura del objeto en el punto g; z = tono secundario
+vec3 item3d(int id, vec2 g) {
+	float r = length(g);
+	float an = atan(g.y, g.x);
+	if (id == 0) { // mineral de cobre: roca redondeada
+		float d = r - 0.40 - 0.04 * sin(an * 5.0);
+		return vec3(d, 0.10 + 0.30 * clamp(1.0 - r * r / 0.2, 0.0, 1.0), 1.0);
+	}
+	if (id == 1) { // mineral de hierro: roca con facetas
+		float d = max(abs(g.x) + abs(g.y) * 0.8, abs(g.y) + abs(g.x) * 0.8) - 0.45;
+		return vec3(d, 0.38 - 0.55 * max(abs(g.x), abs(g.y)), 1.0);
+	}
+	if (id == 2) { // piedra: prisma hexagonal
+		float d = sdHex(g, 0.38);
+		return vec3(d, clamp(0.24 + d * 0.8, 0.12, 0.24), 1.0);
+	}
+	if (id == 3) { // madera: tronco tumbado
+		float d = sdBox(g, vec2(0.50, 0.19));
+		float h = 0.19 + sqrt(max(0.036 - g.y * g.y, 0.0));
+		return vec3(d, h, g.x > 0.47 ? 1.5 : 1.0);
+	}
+	if (id == 4) { // carbón: piedra en punta
+		float d = abs(g.x) + abs(g.y) - 0.42;
+		return vec3(d, 0.42 - 0.75 * (abs(g.x) + abs(g.y)), 1.0);
+	}
+	if (id == 5) { // petróleo: bidón
+		float d = r - 0.30;
+		return vec3(d, (r > 0.24 && r < 0.27) ? 0.50 : 0.53, r < 0.08 ? 0.5 : 1.0);
+	}
+	if (id == 6) { // lingote: tronco de pirámide
+		float d = sdBox(g, vec2(0.48, 0.22));
+		return vec3(d, clamp(-d * 2.6, 0.0, 0.24), 1.0);
+	}
+	if (id == 7) { // plástico: lámina pentagonal
+		float d = sdPent(g * vec2(1.0, -1.0), 0.36);
+		return vec3(d, 0.16, 1.0);
+	}
+	if (id == 8) { // goma: rueda tumbada
+		float d = abs(r - 0.30) - 0.13;
+		return vec3(d, 0.06 + sqrt(max(0.0169 - (r - 0.30) * (r - 0.30), 0.0)), 1.0);
+	}
+	if (id == 9) { // placa
+		float d = sdBox(g, vec2(0.44, 0.44));
+		return vec3(d, 0.08, 1.0);
+	}
+	if (id == 10) { // varilla: barra redonda tumbada
+		float d = sdBox(g, vec2(0.54, 0.09));
+		return vec3(d, 0.02 + sqrt(max(0.0081 - g.y * g.y, 0.0)), 1.0);
+	}
+	if (id == 11) { // tornillo: cabeza y caña
+		float dc = sdBox(g - vec2(0.08, 0.0), vec2(0.34, 0.08));
+		float dh = sdBox(g + vec2(0.34, 0.0), vec2(0.08, 0.2));
+		float hc = 0.03 + sqrt(max(0.0064 - g.y * g.y, 0.0)) + 0.02 * sin(g.x * 60.0);
+		float hh = 0.03 + sqrt(max(0.04 - g.y * g.y, 0.0));
+		if (dh < 0.0) return vec3(min(dc, dh), hh, 1.3);
+		return vec3(min(dc, dh), hc, 1.0);
+	}
+	if (id == 12) { // alambre: rollo
+		float d = abs(r - 0.28) - 0.14;
+		return vec3(d, 0.16 + 0.025 * sin(r * 70.0), 1.0);
+	}
+	if (id == 13) { // cable: carrete tumbado
+		float d = sdBox(g, vec2(0.26, 0.42));
+		bool rim = abs(g.y) > 0.34;
+		float rr = rim ? 0.26 : 0.21;
+		float h = 0.02 + sqrt(max(rr * rr - g.x * g.x, 0.0));
+		return vec3(d, h, rim ? 0.6 : 1.0);
+	}
+	if (id == 14) { // hormigón: bloque
+		float d = sdBox(g, vec2(0.36, 0.36));
+		return vec3(d, clamp(0.40 + d * 1.5, 0.3, 0.40), 1.0);
+	}
+	if (id == 15) { // viga en H tumbada
+		float d = sdBox(g, vec2(0.54, 0.22));
+		float ay = abs(g.y);
+		float h = (ay > 0.15 || ay < 0.045) ? 0.30 : 0.10;
+		return vec3(d, h, ay < 0.045 ? 0.8 : 1.0);
+	}
+	if (id == 16) { // tubo: cilindro hueco tumbado
+		float d = sdBox(g, vec2(0.52, 0.17));
+		float h = 0.02 + sqrt(max(0.0289 - g.y * g.y, 0.0));
+		float band = (abs(g.x - 0.3) < 0.04 || abs(g.x + 0.3) < 0.04) ? 0.75 : 1.0;
+		return vec3(d, h, band);
+	}
+	if (id == 17) { // placa reforzada: placa con nervios en X
+		float d = sdBox(g, vec2(0.44, 0.44));
+		bool rib = abs(g.x - g.y) < 0.07 || abs(g.x + g.y) < 0.07 || sdBox(g, vec2(0.44)) > -0.06;
+		return vec3(d, rib ? 0.17 : 0.09, rib ? 1.25 : 1.0);
+	}
+	if (id == 18) { // rotor: engranaje
+		float d = max(r - (0.38 + 0.07 * sign(sin(an * 8.0))), -(r - 0.10));
+		return vec3(d, r < 0.16 ? 0.24 : 0.17, r < 0.16 ? 0.7 : 1.0);
+	}
+	if (id == 19) { // marco modular
+		float d = max(sdBox(g, vec2(0.42)), -sdBox(g, vec2(0.26)));
+		float x = min(abs(g.x - g.y), abs(g.x + g.y));
+		if (x < 0.06) d = min(d, sdBox(g, vec2(0.42)));
+		return vec3(d, 0.18, 1.0);
+	}
+	if (id == 20) { // estátor: anillo bobinado
+		float d = abs(r - 0.29) - 0.13;
+		return vec3(d, 0.20 + 0.035 * sin(an * 14.0), r > 0.29 ? 1.0 : 0.8);
+	}
+	if (id == 21) { // circuito: placa con chip
+		float d = sdBox(g, vec2(0.42, 0.34));
+		bool chip = sdBox(g, vec2(0.17)) < 0.0;
+		bool pin = !chip && sdBox(g, vec2(0.23, 0.17)) < 0.0 && fract(g.y * 12.0) < 0.5;
+		return vec3(d, chip ? 0.14 : (pin ? 0.08 : 0.05), chip ? 0.35 : (pin ? 1.6 : 1.0));
+	}
+	if (id == 22) { // motor: cuerpo cilíndrico y eje
+		float db = sdBox(g, vec2(0.30, 0.25));
+		float ds = sdBox(g - vec2(0.42, 0.0), vec2(0.12, 0.05));
+		float hb = 0.04 + sqrt(max(0.0625 - g.y * g.y, 0.0));
+		if (db < 0.0) return vec3(min(db, ds), hb + 0.015 * sin(g.x * 50.0), 1.0);
+		return vec3(min(db, ds), 0.28, 0.6);
+	}
+	if (id == 23) { // ordenador: pantalla de pie con peana
+		float dsc = sdBox(g - vec2(0.0, -0.06), vec2(0.42, 0.06));
+		float dst = sdBox(g - vec2(0.0, 0.12), vec2(0.16, 0.12));
+		if (dsc < 0.0) return vec3(min(dsc, dst), 0.56, 1.0);
+		return vec3(min(dsc, dst), 0.05, 0.6);
+	}
+	if (id == 24) { // marco pesado
+		float d = max(sdBox(g, vec2(0.44)), -sdBox(g, vec2(0.22)));
+		return vec3(d, 0.34, 1.0);
+	}
+	// portal: anillo luminoso
+	float dp = abs(r - 0.32) - 0.09;
+	return vec3(dp, 0.12 + 0.05 * sin(an * 3.0), 1.4);
+}
+"""
+
 static func items_v2() -> String:
 	var head := ITEMS.substr(0, ITEMS.find("void fragment()"))
-	return head + """
+	return head + ITEM3D + """
 uniform float iso_amt = 1.0;
+// del punto de pantalla p (con la altura z) al punto del suelo
+vec2 to_ground(vec2 p, float z) {
+	vec2 iso = vec2(p.y + z + p.x * 0.5, p.y + z - p.x * 0.5);
+	return mix(p * 0.5, iso, iso_amt);
+}
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.6;
 	int id = int(vshape + 0.5);
-	float lift = 0.30 * iso_amt + 0.03;
-	vec2 sp = (p - vec2(0.04, 0.55 * iso_amt + 0.05)) * vec2(1.0, mix(1.0, 2.3, iso_amt));
-	float sh = (1.0 - smoothstep(0.0, 0.9, length(sp))) * 0.42;
-	float dtop = shape(id, (p - vec2(0.0, -lift) * 0.5) / 0.9) * 0.9;
-	float dbase = shape(id, (p + vec2(0.0, lift) * 0.5) / 0.9) * 0.9;
-	float a_top = 1.0 - smoothstep(-0.03, 0.07, dtop);
-	float a_base = 1.0 - smoothstep(-0.03, 0.07, dbase);
-	vec3 base = mix(vcol.rgb, vec3(1.0), 0.12);
-	float shade = clamp(0.55 - (p.y + lift) * 0.4 - p.x * 0.12, 0.0, 1.0);
-	vec3 top_c = mix(base * 0.78, mix(base, vec3(1.0), 0.5), shade);
-	float rim = smoothstep(-0.18, -0.01, dtop);
-	top_c = mix(top_c, mix(base, vec3(1.0), 0.6), rim * 0.55);
-	float spec = (1.0 - smoothstep(0.0, 0.26, length(p - vec2(-0.26, -lift * 0.5 - 0.3)))) * 0.5;
-	top_c += vec3(spec);
-	vec3 side_c = base * 0.38;
-	vec3 col = mix(side_c, top_c, a_top);
-	float a = max(a_base, a_top);
-	// contorno claro por fuera de la silueta: se distingue sobre cualquier cinta
-	float d_out = min(dtop, dbase);
-	float outline = (1.0 - smoothstep(0.05, 0.12, d_out)) * (1.0 - a);
-	col = mix(col, vec3(0.92, 0.97, 1.0), outline);
-	a = max(a, outline * 0.85);
-	float halo = (1.0 - smoothstep(0.0, 1.0, min(dtop, dbase))) * 0.2;
-	float ua = clamp(sh + halo, 0.0, 0.7);
-	vec3 urgb = (vec3(0.0) * sh + base * halo) / (sh + halo + 0.0001);
-	float ao = a + ua * (1.0 - a);
-	vec3 orgb = (col * a + urgb * ua * (1.0 - a)) / max(ao, 0.0001);
+	const int N = 12;
+	const float ZMAX = 0.62;
+	float step_z = ZMAX / float(N);
+	float hit_z = -1.0;
+	vec3 hit = vec3(1.0, 0.0, 1.0);
+	float dmin = 9.0;
+	for (int i = 0; i <= N; i++) {
+		float z = ZMAX - float(i) * step_z;
+		vec3 s = item3d(id, to_ground(p, z * iso_amt));
+		float solid = max(s.x, z - s.y);
+		dmin = min(dmin, solid);
+		if (s.x < 0.0 && s.y >= z) {
+			hit_z = z;
+			hit = s;
+			// afinar la altura del corte
+			float lo = z;
+			float hi = z + step_z;
+			for (int k = 0; k < 3; k++) {
+				float m = (lo + hi) * 0.5;
+				vec3 sm = item3d(id, to_ground(p, m * iso_amt));
+				if (sm.x < 0.0 && sm.y >= m) { lo = m; hit = sm; } else { hi = m; }
+			}
+			hit_z = lo;
+			break;
+		}
+	}
+	vec3 base = vcol.rgb;
+	vec3 col = vec3(0.0);
+	float a = 0.0;
+	if (hit_z >= 0.0) {
+		a = 1.0;
+		vec2 g = to_ground(p, hit_z * iso_amt);
+		vec3 tint = base * hit.z;
+		bool top = hit.y - hit_z < step_z * 0.9 || iso_amt < 0.5;
+		if (top) {
+			float e = 0.03;
+			float hx = item3d(id, g + vec2(e, 0.0)).y - item3d(id, g - vec2(e, 0.0)).y;
+			float hy = item3d(id, g + vec2(0.0, e)).y - item3d(id, g - vec2(0.0, e)).y;
+			vec3 n = normalize(vec3(-hx / (2.0 * e), -hy / (2.0 * e), 1.0));
+			vec3 L = normalize(vec3(-0.45, -0.35, 0.82));
+			float lit = clamp(dot(n, L), 0.0, 1.0);
+			col = tint * (0.42 + 0.78 * lit);
+			col += vec3(pow(lit, 24.0) * 0.45);
+			// borde de la cara de arriba más claro
+			float edge = smoothstep(-0.05, -0.005, hit.x);
+			col = mix(col, mix(tint, vec3(1.0), 0.55), edge * 0.6);
+		} else {
+			// lateral: ¿mira hacia +x (derecha en pantalla) o hacia +y (izquierda)?
+			float e = 0.04;
+			vec3 sx = item3d(id, g + vec2(e, 0.0));
+			bool face_x = sx.x > 0.0 || sx.y < hit_z;
+			col = tint * (face_x ? 0.46 : 0.68);
+			// oscurecer abajo, como sombra de contacto
+			col *= 0.75 + 0.25 * clamp(hit_z / 0.2, 0.0, 1.0);
+		}
+		col = min(col, vec3(1.0));
+	}
+	// contorno claro alrededor de la pieza
+	float outline = (1.0 - smoothstep(0.015, 0.06, dmin)) * (1.0 - a);
+	col = mix(col, vec3(0.9, 0.96, 1.0), outline);
+	a = max(a, outline * 0.8);
+	// sombra en la cinta
+	vec2 gs = to_ground(p, 0.0);
+	vec3 s0 = item3d(id, gs - vec2(0.05, -0.08) * iso_amt);
+	float sh = (1.0 - smoothstep(-0.02, 0.10, s0.x)) * 0.5 * (1.0 - a);
+	float ao = a + sh * (1.0 - a);
+	vec3 orgb = (col * a) / max(ao, 0.0001);
 	COLOR = vec4(orgb, ao);
 }
 """
@@ -181,8 +360,8 @@ void fragment() {
 		vec3 tier = vcol.rgb;
 		vec3 dark = vec3(0.045, 0.075, 0.13);
 		vec3 col = mix(dark, tier * 0.32, g * 0.5);
-		col += tier * band * (0.22 + 0.3 * g);
-		col = mix(col, tier, edge * 0.7);
+		col += tier * band * (0.12 + 0.18 * g);
+		col = mix(col, tier, edge * 0.55);
 		COLOR = vec4(col, 1.0);
 	}
 }

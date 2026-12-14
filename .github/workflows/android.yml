@@ -106,6 +106,7 @@ jobs:
             sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null 2>&1 || true
             mkdir -p shots/dis
             xvfb-run -a -s "-screen 0 1080x2400x24" godot --rendering-driver opengl3 --path . -s res://tools/design_sample.gd 2>&1 | tee design.log | grep -E "DISENO|ERROR|SCRIPT" | head -60 || true
+            xvfb-run -a -s "-screen 0 1080x1500x24" godot --rendering-driver opengl3 --path . -s res://tools/item_sheet.gd 2>&1 | tee -a design.log | grep -E "DISENO|ERROR|SCRIPT" | head -20 || true
             echo "VIDEO fotogramas: $(ls shots/dis/anim/f*.png 2>/dev/null | wc -l); ffmpeg: $(command -v ffmpeg || echo no-instalado)" | tee -a design.log
             if ls shots/dis/anim/f*.png >/dev/null 2>&1; then
               if command -v ffmpeg >/dev/null; then

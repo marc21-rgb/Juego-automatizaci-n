@@ -5,7 +5,7 @@
       "id": "iron_ore",
       "name": "Mineral de hierro",
       "level": 0,
-      "color": "#6ea8ff",
+      "color": "#6f8dff",
       "shape": "square",
       "raw": true
     },
@@ -13,7 +13,7 @@
       "id": "copper_ore",
       "name": "Mineral de cobre",
       "level": 0,
-      "color": "#ff9a3d",
+      "color": "#ff8a3d",
       "shape": "circle",
       "raw": true
     },
@@ -21,7 +21,7 @@
       "id": "stone",
       "name": "Piedra",
       "level": 0,
-      "color": "#aab4c8",
+      "color": "#b9b2a4",
       "shape": "hexagon",
       "raw": true
     },
@@ -29,7 +29,7 @@
       "id": "wood",
       "name": "Madera",
       "level": 0,
-      "color": "#7ddc6a",
+      "color": "#c98b4e",
       "shape": "triangle",
       "raw": true
     },
@@ -53,7 +53,7 @@
       "id": "iron_ingot",
       "name": "Lingote de hierro",
       "level": 1,
-      "color": "#6ea8ff",
+      "color": "#8fb0ff",
       "shape": "bar"
     },
     {
@@ -67,7 +67,7 @@
       "id": "steel_ingot",
       "name": "Lingote de acero",
       "level": 1,
-      "color": "#e8f1ff",
+      "color": "#dfe8f5",
       "shape": "bar"
     },
     {
@@ -81,98 +81,98 @@
       "id": "rubber",
       "name": "Goma",
       "level": 1,
-      "color": "#ffd23d",
+      "color": "#ff5c8a",
       "shape": "ring"
     },
     {
       "id": "plate",
       "name": "Placa",
       "level": 2,
-      "color": "#6ea8ff",
+      "color": "#5f8dff",
       "shape": "plate"
     },
     {
       "id": "rod",
       "name": "Varilla",
       "level": 2,
-      "color": "#6ea8ff",
+      "color": "#4fd2ff",
       "shape": "line"
     },
     {
       "id": "screw",
       "name": "Tornillo",
       "level": 2,
-      "color": "#6ea8ff",
+      "color": "#ffd23d",
       "shape": "cross"
     },
     {
       "id": "wire",
       "name": "Alambre",
       "level": 2,
-      "color": "#ff9a3d",
+      "color": "#ff7a2d",
       "shape": "zigzag"
     },
     {
       "id": "cable",
       "name": "Cable",
       "level": 2,
-      "color": "#ff9a3d",
+      "color": "#ff4d4d",
       "shape": "cable"
     },
     {
       "id": "concrete",
       "name": "Hormigón",
       "level": 2,
-      "color": "#aab4c8",
+      "color": "#aeb6c2",
       "shape": "block"
     },
     {
       "id": "beam",
       "name": "Viga",
       "level": 2,
-      "color": "#e8f1ff",
+      "color": "#cfd8e6",
       "shape": "ibeam"
     },
     {
       "id": "pipe",
       "name": "Tubo",
       "level": 2,
-      "color": "#e8f1ff",
+      "color": "#9ef0ff",
       "shape": "tube"
     },
     {
       "id": "reinforced_plate",
       "name": "Placa reforzada",
       "level": 3,
-      "color": "#6ea8ff",
+      "color": "#3f6bff",
       "shape": "plate_x"
     },
     {
       "id": "rotor",
       "name": "Rotor",
       "level": 3,
-      "color": "#6ea8ff",
+      "color": "#8a7dff",
       "shape": "gear"
     },
     {
       "id": "modular_frame",
       "name": "Marco modular",
       "level": 3,
-      "color": "#6ea8ff",
+      "color": "#4dffb0",
       "shape": "frame"
     },
     {
       "id": "stator",
       "name": "Estátor",
       "level": 3,
-      "color": "#ff9a3d",
+      "color": "#ffb03d",
       "shape": "coil"
     },
     {
       "id": "circuit",
       "name": "Circuito",
       "level": 3,
-      "color": "#3de0ff",
+      "color": "#3dff7a",
       "shape": "chip"
     },
     {
@@ -193,7 +193,7 @@
       "id": "heavy_frame",
       "name": "Marco pesado",
       "level": 4,
-      "color": "#e8f1ff",
+      "color": "#f0f4ff",
       "shape": "heavy_frame"
     },
     {

@@ -183,7 +183,7 @@ func _build_layers() -> void:
 	mm.use_colors = true
 	mm.use_custom_data = true
 	var q := QuadMesh.new()
-	q.size = Vector2(30, 30) if design_v2 else Vector2(15, 15)
+	q.size = Vector2(38, 38) if design_v2 else Vector2(15, 15)
 	mm.mesh = q
 	mm.instance_count = Sim.MAX_RENDER_ITEMS
 	mm.visible_instance_count = 0
@@ -364,7 +364,7 @@ func _body_nodes(ci) -> void:
 		var dots := 1 if n["purity"] == "low" else (2 if n["purity"] == "normal" else 3)
 		for i in range(dots):
 			ci.draw_circle(c + Vector2((i - (dots - 1) * 0.5) * 7.0, 15.0 if iso else 20.0), 2.2, Color(1, 1, 1, 0.8))
-	var green := sim.db.item_color("wood")
+	var green := Color("#7ddc6a")  # árboles: verde fijo (la madera en cinta es marrón)
 	for t in forest_list:
 		var x: int = t % K.N
 		var y: int = t / K.N
