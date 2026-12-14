@@ -81,6 +81,11 @@ jobs:
             echo "sin tools/smoke.gd todavía"
           fi
 
+      - name: Partida automática hasta la victoria
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          timeout 900 godot --headless --path . -s res://tools/autoplay.gd 2>&1 | tee autoplay.log | grep -E "AUTO|SCRIPT ERROR|Parse Error" | head -60 || true
+
       - name: Comprobación de adaptación a distintos móviles
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -130,6 +135,10 @@ jobs:
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "ERROR|SCRIPT ERROR|Parse Error|WARNING" | sort | uniq -c | sort -rn | head -40
             echo '```'
+            echo '## Partida automática'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' autoplay.log 2>/dev/null | grep -E "AUTO|SCRIPT ERROR|Parse Error" | head -40
+            echo '```'
             echo '## Adaptación a distintos móviles'
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' layout.log 2>/dev/null | grep -E "LAYOUT|SCRIPT ERROR|Parse Error" | head -80
@@ -150,7 +159,7 @@ jobs:
             echo '```'
           } > report.md
           ASSETS=""
-          for f in gut.log smoke.log smoke_v1.log design.log layout.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
+          for f in gut.log autoplay.log smoke.log smoke_v1.log design.log layout.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
           gh release delete ci-informe --cleanup-tag -y >/dev/null 2>&1 || true
           gh release create ci-informe $ASSETS --title "Informe CI (ejecución ${GITHUB_RUN_NUMBER})" --notes-file report.md --prerelease --target "$GITHUB_SHA" || true
 
