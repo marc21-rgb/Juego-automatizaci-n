@@ -1,6 +1,6 @@
 # Instrucciones para Claude Code
 
-**Antes de hacer nada, lee `ESTADO.md` y `juego_fabricas_prompt.md`** (la especificación). `ESTADO.md` dice qué está hecho, qué falta, los fallos conocidos y las decisiones tomadas.
+**Antes de hacer nada, lee `ESTADO.md`, `MEJORAS.md` y `juego_fabricas_prompt.md`** (la especificación). `MEJORAS.md` (14-dic-2026) complementa la especificación y manda si se contradicen: auditoría primero (`AUDITORIA.md`), no esperar visto bueno para nada (enseñar muestras y seguir), lista de comprobación final. `ESTADO.md` dice qué está hecho, qué falta, los fallos conocidos y las decisiones tomadas.
 
 Reglas permanentes (resumen de la especificación):
 - Responde y escribe la interfaz del juego en español.
@@ -34,4 +34,4 @@ Reglas permanentes (resumen de la especificación):
 - El aspecto de los objetos en la cinta, las animaciones y el diseño son prioridad, no un extra (detalle en `juego_fabricas_prompt.md`, sección "Prioridad: aspecto y animación").
 - Objetos isométricos centrados en la cinta, con forma y color propios, reconocibles de lejos; movimiento fluido sin saltos; cintas animadas; máquinas con volumen que se mueven y brillan; animaciones al construir, entregar y desbloquear.
 - Nada tapa carteles ni menús; la interfaz se adapta a cualquier móvil y orientación (aclaración del usuario, 14-dic-2026: 1080x2400 vertical es solo una resolución de prueba, no una obligación; no fijar la resolución). Ningún elemento puede quedar fuera de pantalla ni tapado en ningún tamaño.
-- Primero escena de muestra (capturas + animación corta), revisada por Claude antes de enseñarla. Esperar el visto bueno del usuario antes de aplicar el diseño a todo el juego; mientras, seguir con lo demás.
+- Primero escena de muestra (capturas + animación corta), revisada por Claude antes de enseñarla. Desde `MEJORAS.md` ya no se espera el visto bueno: se enseña la muestra y se sigue.
