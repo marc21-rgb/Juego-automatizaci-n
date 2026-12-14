@@ -93,9 +93,13 @@ jobs:
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' gut.log 2>/dev/null | grep -E "^\s*(Totals|Scripts|Tests|Passing|Failing|Risky|Pending|Asserts|Time|Errors|---)|FAILED|\[Failed\]|Failed|Parse Error|SCRIPT ERROR|ERROR" | head -80
             echo '```'
+            echo '## Errores en el humo'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "ERROR|SCRIPT ERROR|Parse Error|WARNING" | sort | uniq -c | sort -rn | head -40
+            echo '```'
             echo '## Registro del humo y del rendimiento'
             echo '```'
-            sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | tail -60
+            sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "SMOKE" | head -60
             echo '```'
             echo '## Cola del registro completo'
             echo '```'

@@ -3,8 +3,7 @@ extends SceneTree
 ## Se ejecuta con: godot --rendering-driver opengl3 -s res://tools/smoke.gd (bajo xvfb)
 
 var sim: Sim
-var runner: SimRunner
-var view: WorldView
+var main: Control
 var frame: int = 0
 var shots: Array = []
 var step_i: int = 0
@@ -20,17 +19,11 @@ func _initialize() -> void:
 		sim.stock[id] = 99999
 	_scenario()
 	_measure()
-	runner = SimRunner.new()
-	runner.use_thread = false
-	root.add_child(runner)
-	runner.setup(sim)
-	view = WorldView.new()
-	root.add_child(view)
-	view.setup(sim, runner)
-	view.zoom = 1.0
-	view.cam = Vector2.ZERO
-	view.focus_tile(Vector2i(40, 40))
-	print("SMOKE vista creada")
+	sim.render_enabled = false
+	var packed: PackedScene = load("res://scenes/main.tscn")
+	main = packed.instantiate()
+	root.add_child(main)
+	print("SMOKE escena principal creada")
 
 func _scenario() -> void:
 	var iron: int = sim.db.item_index["iron_ingot"]
@@ -74,18 +67,53 @@ func _shot(name: String) -> void:
 
 func _process(_delta: float) -> bool:
 	frame += 1
-	if frame == 20:
-		_shot("01_iso_escenario")
-	elif frame == 21:
-		view.set_iso_mode(false)
-	elif frame == 40:
-		_shot("02_cenital")
-		view.set_iso_mode(true)
-		view.zoom = 0.5
-		view.focus_tile(Vector2i(50, 60))
-	elif frame == 60:
-		_shot("03_zoom_alejado")
-	elif frame == 61:
-		print("SMOKE fps medios en xvfb (software): ver Engine.get_frames_per_second=%d" % Engine.get_frames_per_second())
-		quit(0)
+	match frame:
+		40: _shot("01_inicio")
+		41: main.hud._toggle_build_menu()
+		55: _shot("02_menu_construir")
+		56:
+			main.hud._close_build_menu()
+			main.view.select_build("burner")
+			main.view.ghost_tile = Vector2i(main.sim.blds[main.sim.base_id].x - 3, main.sim.blds[main.sim.base_id].y + 1)
+		70: _shot("03_fantasma")
+		71:
+			main.view.cancel_tool()
+			main.modals.open_stock()
+		85: _shot("04_almacen")
+		86:
+			main.modals.close()
+			main.modals.open_book()
+		100: _shot("05_recetas")
+		101:
+			main.modals.close()
+			main.modals.open_menu()
+		115: _shot("06_menu")
+		116:
+			main.modals.close()
+			main.runner.sync()
+			main.sim.deliv_phase = {"plate": 50, "rod": 50}
+			main.sim._check_phase()
+		135: _shot("07_mejoras")
+		136:
+			var offer: Array = main.sim.offer
+			if offer.size() > 0:
+				main.runner.sync()
+				main.sim.choose_upgrade(str(offer[0]))
+				main.modals.close()
+		150: _shot("08_fase_desbloqueada")
+		151:
+			main.runner.sync()
+			main._swap_sim(sim, {})
+			main.view.focus_tile(Vector2i(40, 40))
+		180: _shot("09_escenario_iso")
+		181: main.view.set_iso_mode(false)
+		200: _shot("10_escenario_cenital")
+		201:
+			main.view.set_iso_mode(true)
+			main.view.zoom = 0.5
+			main.view.focus_tile(Vector2i(50, 60))
+		220:
+			_shot("11_escenario_lejos")
+			print("SMOKE fps en xvfb (software, no es un movil): %d" % Engine.get_frames_per_second())
+			quit(0)
 	return false
