@@ -123,16 +123,21 @@ void fragment() {
 	float dbase = shape(id, (p + vec2(0.0, lift) * 0.5) / 0.9) * 0.9;
 	float a_top = 1.0 - smoothstep(-0.03, 0.07, dtop);
 	float a_base = 1.0 - smoothstep(-0.03, 0.07, dbase);
-	vec3 base = vcol.rgb;
+	vec3 base = mix(vcol.rgb, vec3(1.0), 0.12);
 	float shade = clamp(0.55 - (p.y + lift) * 0.4 - p.x * 0.12, 0.0, 1.0);
 	vec3 top_c = mix(base * 0.78, mix(base, vec3(1.0), 0.5), shade);
 	float rim = smoothstep(-0.18, -0.01, dtop);
-	top_c = mix(top_c, base * 0.4, rim * 0.6);
+	top_c = mix(top_c, mix(base, vec3(1.0), 0.6), rim * 0.55);
 	float spec = (1.0 - smoothstep(0.0, 0.26, length(p - vec2(-0.26, -lift * 0.5 - 0.3)))) * 0.5;
 	top_c += vec3(spec);
 	vec3 side_c = base * 0.38;
 	vec3 col = mix(side_c, top_c, a_top);
 	float a = max(a_base, a_top);
+	// contorno claro por fuera de la silueta: se distingue sobre cualquier cinta
+	float d_out = min(dtop, dbase);
+	float outline = (1.0 - smoothstep(0.05, 0.12, d_out)) * (1.0 - a);
+	col = mix(col, vec3(0.92, 0.97, 1.0), outline);
+	a = max(a, outline * 0.85);
 	float halo = (1.0 - smoothstep(0.0, 1.0, min(dtop, dbase))) * 0.2;
 	float ua = clamp(sh + halo, 0.0, 0.7);
 	vec3 urgb = (vec3(0.0) * sh + base * halo) / (sh + halo + 0.0001);
@@ -175,8 +180,8 @@ void fragment() {
 		float g = texture(flow_tex, (floor(vgrid) + 0.5) / 200.0).r;
 		vec3 tier = vcol.rgb;
 		vec3 dark = vec3(0.045, 0.075, 0.13);
-		vec3 col = mix(dark, tier * 0.5, g * 0.6);
-		col += tier * band * (0.28 + 0.45 * g);
+		vec3 col = mix(dark, tier * 0.32, g * 0.5);
+		col += tier * band * (0.22 + 0.3 * g);
 		col = mix(col, tier, edge * 0.7);
 		COLOR = vec4(col, 1.0);
 	}

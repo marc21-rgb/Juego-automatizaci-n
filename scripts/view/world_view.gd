@@ -183,7 +183,7 @@ func _build_layers() -> void:
 	mm.use_colors = true
 	mm.use_custom_data = true
 	var q := QuadMesh.new()
-	q.size = Vector2(26, 26) if design_v2 else Vector2(15, 15)
+	q.size = Vector2(30, 30) if design_v2 else Vector2(15, 15)
 	mm.mesh = q
 	mm.instance_count = Sim.MAX_RENDER_ITEMS
 	mm.visible_instance_count = 0
