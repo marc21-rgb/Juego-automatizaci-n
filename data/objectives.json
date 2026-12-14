@@ -19,7 +19,7 @@
       "id": "p0_burner",
       "phase": 0,
       "text": "Construye un Quemador",
-      "hint": "Menú inferior > Energía. Toca el mapa, confirma con OK.",
+      "hint": "Construir > Energía. Toca el mapa y pulsa Colocar.",
       "type": "build",
       "params": {
         "type": "burner",
@@ -33,7 +33,7 @@
       "id": "p0_power",
       "phase": 0,
       "text": "Enciende 20 MW",
-      "hint": "Toca el Quemador y pulsa «Añadir madera».",
+      "hint": "Toca el Quemador y pulsa «Añadir combustible».",
       "type": "power",
       "params": {
         "mw": 20
@@ -88,7 +88,7 @@
       "id": "p0_belts",
       "phase": 0,
       "text": "Traza 8 cintas",
-      "hint": "Menú > Cinta, arrastra el dedo hasta la Base. Gira solas.",
+      "hint": "Construir > Cintas. Arrastra el dedo hasta tocar la Base: giran solas.",
       "type": "belts",
       "params": {
         "n": 8
