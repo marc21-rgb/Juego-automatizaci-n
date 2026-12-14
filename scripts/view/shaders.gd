@@ -245,8 +245,10 @@ vec3 item3d(int id, vec2 g) {
 
 static func items_v2() -> String:
 	var head := ITEMS.substr(0, ITEMS.find("void fragment()"))
+	# objetos apoyados encima de la bancada de la cinta (BELT_H en world_view.gd)
+	head = head.replace("uniform float alpha = 1.0;", "uniform float alpha = 1.0;\nuniform float iso_amt = 1.0;\nuniform float lift_px = 7.0;")
+	head = head.replace("vshape = INSTANCE_CUSTOM.z;", "vshape = INSTANCE_CUSTOM.z;\n\tVERTEX.y -= lift_px * iso_amt;")
 	return head + ITEM3D + """
-uniform float iso_amt = 1.0;
 // del punto de pantalla p (con la altura z) al punto del suelo
 vec2 to_ground(vec2 p, float z) {
 	vec2 iso = vec2(p.y + z + p.x * 0.5, p.y + z - p.x * 0.5);
@@ -340,8 +342,10 @@ varying vec2 vgrid;
 void vertex() {
 	vcol = COLOR;
 	vuv = UV;
-	vec2 gi = vec2((VERTEX.x / 32.0 + VERTEX.y / 16.0) * 0.5, (VERTEX.y / 16.0 - VERTEX.x / 32.0) * 0.5);
-	vgrid = mix(VERTEX / 48.0, gi, iso_amt);
+	// la banda está elevada BELT_H (7 px): se baja para leer la casilla correcta
+	vec2 vv = VERTEX + vec2(0.0, 7.0 * iso_amt);
+	vec2 gi = vec2((vv.x / 32.0 + vv.y / 16.0) * 0.5, (vv.y / 16.0 - vv.x / 32.0) * 0.5);
+	vgrid = mix(vv / 48.0, gi, iso_amt);
 }
 void fragment() {
 	if (vuv.y < -0.5) {
@@ -353,16 +357,21 @@ void fragment() {
 		if (cls > 1.5) speed = 2.0;
 		if (cls > 2.5) speed = 4.5;
 		speed *= speed_mult;
+		// banda de goma con listones que avanzan a la velocidad real y una flecha tenue en el centro
+		float ph = fract(6.0 * (vuv.x - anim * speed));
+		float slat = smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(0.30, 0.45, ph));
 		float c = abs(v - 0.5) * 1.1;
-		float ph = fract(vuv.x * 2.0 - anim * speed * 2.0 + c);
-		float band = smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.20, 0.32, ph));
-		float edge = smoothstep(0.36, 0.46, abs(v - 0.5));
+		float pa = fract(vuv.x * 2.0 - anim * speed * 2.0 + c);
+		float arrow = smoothstep(0.0, 0.06, pa) * (1.0 - smoothstep(0.12, 0.2, pa)) * (1.0 - smoothstep(0.25, 0.4, c));
 		float g = texture(flow_tex, (floor(vgrid) + 0.5) / 200.0).r;
 		vec3 tier = vcol.rgb;
-		vec3 dark = vec3(0.045, 0.075, 0.13);
-		vec3 col = mix(dark, tier * 0.32, g * 0.5);
-		col += tier * band * (0.12 + 0.18 * g);
-		col = mix(col, tier, edge * 0.55);
+		vec3 rubber = vec3(0.075, 0.09, 0.12);
+		vec3 col = rubber * (0.8 + 0.55 * slat);
+		col += tier * (0.06 + 0.10 * g);
+		col += tier * arrow * (0.10 + 0.22 * g);
+		// canal oscuro junto a los raíles
+		float gutter = smoothstep(0.38, 0.5, abs(v - 0.5));
+		col *= 1.0 - 0.45 * gutter;
 		COLOR = vec4(col, 1.0);
 	}
 }

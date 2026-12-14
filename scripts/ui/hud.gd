@@ -801,7 +801,7 @@ func focus_next_jam() -> void:
 		return
 	var i := int(Time.get_ticks_msec() / 1000) % view.alerts.size()
 	var a: Dictionary = view.alerts[i]
-	view.focus_tile(Vector2i(int(a["x"]), int(a["y"])))
+	view.focus_tile(Vector2i(int(a["x"]), int(a["y"])), true)
 	view.selected_bld = int(a["id"])
 	view.selection_changed.emit()
 	_on_message("%s: %s" % [sim.db.building_name(str(a["type"])), K.status_text(int(a["status"]))], "info")

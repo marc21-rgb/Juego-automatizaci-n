@@ -17,6 +17,7 @@ const GOOD := Color(0.25, 1.0, 0.6)
 const BAD := Color(1.0, 0.3, 0.35)
 const TIER_COL := [Color.WHITE, Color(0.24, 0.8, 1.0), Color(0.45, 1.0, 0.55), Color(1.0, 0.45, 0.85), Color(0.7, 0.55, 1.0), Color(0.7, 0.55, 1.0), Color(0.9, 0.9, 0.4)]
 const PHASE_COL := ["#3de0ff", "#4dffa0", "#ffe14d", "#ff9a3d", "#ff4d8d", "#b46bff", "#8fd0ff", "#ffffff"]
+const SMOKE_TYPES := {"burner": true, "smelter": true, "steel_foundry": true, "coal_generator": true, "refinery": true}
 const KIND_COL := {"extractor": "#ffb03d", "processor": "#3de0ff", "generator": "#ffe14d", "logistics": "#9b7bff", "base": "#ffffff"}
 
 var sim: Sim
@@ -278,9 +279,17 @@ func set_zoom_at(new_zoom: float, screen_pt: Vector2) -> void:
 	cam = (get_viewport_rect().size * 0.5 - position) / zoom
 	apply_camera()
 
-func focus_tile(t: Vector2i) -> void:
-	cam = gp(t.x + 0.5, t.y + 0.5)
-	apply_camera()
+func focus_tile(t: Vector2i, smooth: bool = false) -> void:
+	var target := gp(t.x + 0.5, t.y + 0.5)
+	if not smooth:
+		cam = target
+		apply_camera()
+		return
+	var from := cam
+	var tw := create_tween()
+	tw.tween_method(func(f: float) -> void:
+		cam = from.lerp(target, f)
+		apply_camera(), 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 # =====================================================================
 # Dibujado: terreno y yacimientos
@@ -308,6 +317,23 @@ func _draw_terrain(node) -> void:
 
 func _body_terrain(ci) -> void:
 	_poly(ci, _tile_pts(0, 0, K.N, K.N), BG)
+	if design_v2:
+		# variación suave del suelo por bloques de 2x2 y piedrecitas sueltas (siempre igual: semilla fija)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7331
+		for by in range(0, K.N, 2):
+			for bx in range(0, K.N, 2):
+				var r := rng.randf()
+				if r < 0.28:
+					_poly(ci, _tile_pts(bx, by, 2, 2), Color(0.09, 0.16, 0.26, 0.10 + 0.08 * r))
+				elif r > 0.9:
+					_poly(ci, _tile_pts(bx, by, 2, 2), Color(0.0, 0.0, 0.0, 0.14))
+		for i in range(2600):
+			var px := rng.randf() * K.N
+			var py := rng.randf() * K.N
+			var pc := gp(px, py)
+			var rr := 1.0 + rng.randf() * 1.6
+			_poly(ci, [pc + Vector2(-rr * 2.0, 0), pc + Vector2(0, -rr), pc + Vector2(rr * 2.0, 0), pc + Vector2(0, rr)], Color(0.35, 0.5, 0.65, 0.07 + rng.randf() * 0.08))
 	for i in range(K.N + 1):
 		var a := 0.055
 		if i % 10 == 0:
@@ -402,26 +428,52 @@ func _strip(ci, a: Vector2, b: Vector2, pd: Vector2, hw: float, fill: Color, edg
 	ci.draw_line(p0, p1, edge, 1.3)
 	ci.draw_line(p3, p2, edge, 1.3)
 
-## Mitad de cinta con UV (u a lo largo, v a lo ancho + 2*nivel) y bordes elevados.
+## Mitad de cinta en 3D: sombra en el suelo, bancada con altura, raíles a los lados y banda (con UV para el shader).
+const BELT_H := 7.0
+const RAIL_H := 9.5
 func _strip_v2(ci: Batch, a: Vector2, b: Vector2, pd: Vector2, hw: float, u0: float, u1: float, tier: Color, flow: float, kind: int) -> void:
-	var p0 := gpv(a + pd * hw)
-	var p1 := gpv(b + pd * hw)
-	var p2 := gpv(b - pd * hw)
-	var p3 := gpv(a - pd * hw)
+	var g0 := gpv(a + pd * hw)
+	var g1 := gpv(b + pd * hw)
+	var g2 := gpv(b - pd * hw)
+	var g3 := gpv(a - pd * hw)
+	var lb := lift(BELT_H)
+	var lr := lift(RAIL_H)
+	# sombra suave en el suelo
+	var so := gpv(Vector2(0.07, 0.07)) - gpv(Vector2.ZERO)
+	var sw := pd * (hw + 0.05)
+	ci.draw_colored_polygon(PackedVector2Array([gpv(a + sw) + so, gpv(b + sw) + so, gpv(b - sw) + so, gpv(a - sw) + so]), Color(0, 0, 0, 0.32))
+	# laterales: el que mira hacia atrás va antes que la banda; el de delante, después
+	var metal := Color(0.13, 0.17, 0.24).lerp(tier, 0.12)
+	var front_plus := (gpv(pd) - gpv(Vector2.ZERO)).y > 0.0
+	var side_plus := [g0, g1]
+	var side_minus := [g3, g2]
+	var back: Array = side_minus if front_plus else side_plus
+	var front: Array = side_plus if front_plus else side_minus
+	ci.draw_colored_polygon(PackedVector2Array([back[0], back[1], back[1] + lr, back[0] + lr]), Color(metal.r * 0.7, metal.g * 0.7, metal.b * 0.7, 1.0))
 	var cls := float(kind - 1) * 2.0
-	ci.quad_uv(PackedVector2Array([p0, p1, p2, p3]), PackedVector2Array([Vector2(u0, cls), Vector2(u1, cls), Vector2(u1, cls + 1.0), Vector2(u0, cls + 1.0)]), Color(tier.r, tier.g, tier.b, flow))
-	var l := lift(2.6)
-	var wall := Color(tier.r * 0.28, tier.g * 0.28, tier.b * 0.28, 1.0)
+	ci.quad_uv(PackedVector2Array([g0 + lb, g1 + lb, g2 + lb, g3 + lb]), PackedVector2Array([Vector2(u0, cls), Vector2(u1, cls), Vector2(u1, cls + 1.0), Vector2(u0, cls + 1.0)]), Color(tier.r, tier.g, tier.b, flow))
+	var fm := Color(metal.r * 1.35, metal.g * 1.35, metal.b * 1.35, 1.0)
+	ci.draw_colored_polygon(PackedVector2Array([front[0], front[1], front[1] + lr, front[0] + lr]), fm)
+	# soporte: franja oscura abajo del lateral delantero
+	ci.draw_line(front[0] + lift(1.0), front[1] + lift(1.0), Color(0, 0, 0, 0.45), 2.0)
 	var rail := Color(tier.r, tier.g, tier.b, 0.95)
-	for side in [[p0, p1], [p3, p2]]:
-		var q0: Vector2 = side[0]
-		var q1: Vector2 = side[1]
-		ci.draw_colored_polygon(PackedVector2Array([q0, q1, q1 + l, q0 + l]), wall)
-		ci.draw_line(q0 + l, q1 + l, rail, 1.5)
+	ci.draw_line(back[0] + lr, back[1] + lr, Color(tier.r * 0.7, tier.g * 0.7, tier.b * 0.7, 0.9), 1.4)
+	ci.draw_line(front[0] + lr, front[1] + lr, rail, 1.8)
+
+## Tapa del extremo de una cinta (solo si mira hacia la cámara).
+func _belt_cap(ci, e: Vector2, n: Vector2, pd: Vector2, hw: float, tier: Color) -> void:
+	if (gpv(n) - gpv(Vector2.ZERO)).y <= 0.0 or not iso:
+		return
+	var p0 := gpv(e + pd * hw)
+	var p1 := gpv(e - pd * hw)
+	var metal := Color(0.13, 0.17, 0.24).lerp(tier, 0.12)
+	ci.draw_colored_polygon(PackedVector2Array([p0, p1, p1 + lift(BELT_H), p0 + lift(BELT_H)]), Color(metal.r * 1.15, metal.g * 1.15, metal.b * 1.15, 1.0))
+	# rodillo
+	ci.draw_line(p0 + lift(BELT_H), p1 + lift(BELT_H), Color(0.75, 0.82, 0.9, 0.9), 2.2)
 
 ## Flecha de puerto en el borde entre cinta y edificio (e: punto del borde, f: sentido, p: perpendicular).
 func _port(ci, e: Vector2, f: Vector2, p: Vector2, col: Color) -> void:
-	var l := lift(3.2)
+	var l := lift(RAIL_H + 1.0)
 	var tip := gpv(e + f * 0.06) + l
 	var a := gpv(e - f * 0.22 + p * 0.3) + l
 	var b := gpv(e - f * 0.22 - p * 0.3) + l
@@ -440,6 +492,11 @@ func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: f
 		var g0 := clampf(flow / 3.0, 0.0, 1.0)
 		_strip_v2(ci, c - ef0 * 0.5, c, ep0, 0.32, 0.0, 0.5, tier, g0, kind)
 		_strip_v2(ci, c, c + f0 * 0.5, p0v, 0.32, 0.5, 1.0, tier, g0, kind)
+		# tapas en los extremos sueltos
+		if _belt_at(x + int(K.DX[d]), y + int(K.DY[d])) == 0:
+			_belt_cap(ci, c + f0 * 0.5, f0, p0v, 0.32, tier)
+		if _belt_at(x - int(K.DX[e0]), y - int(K.DY[e0])) == 0:
+			_belt_cap(ci, c - ef0 * 0.5, -ef0, ep0, 0.32, tier)
 		# puertos: flecha ámbar donde la cinta entra en un edificio y verde donde sale de él
 		var fx_ := x + int(K.DX[d])
 		var fy_ := y + int(K.DY[d])
@@ -466,6 +523,25 @@ func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: f
 		var ar := edge
 		ar.a = 0.75 * alpha
 		_poly(ci, [gpv(c + f * 0.2), gpv(c - f * 0.1 + p * 0.14), gpv(c - f * 0.1 - p * 0.14)], ar)
+		return
+	if design_v2 and iso:
+		var tcol: Color = TIER_COL[kind]
+		var top := _prism(ci, x + 0.12, y + 0.12, 0.76, 0.76, 0.0, BELT_H, tcol, alpha, 0.5)
+		var col_l := Color(tcol.r, tcol.g, tcol.b, alpha)
+		var lb := lift(BELT_H)
+		if kind == K.KIND_SPLIT:
+			for dd in range(4):
+				var f4 := Vector2(K.DX[dd], K.DY[dd])
+				ci.draw_line(top, gpv(c + f4 * 0.32) + lb, col_l, 2.2)
+		elif kind == K.KIND_MERGE:
+			var f5 := Vector2(K.DX[d], K.DY[d])
+			var p5 := Vector2(-f5.y, f5.x)
+			ci.draw_line(gpv(c - f5 * 0.3 + p5 * 0.25) + lb, top, col_l, 2.2)
+			ci.draw_line(gpv(c - f5 * 0.3 - p5 * 0.25) + lb, top, col_l, 2.2)
+			ci.draw_line(top, gpv(c + f5 * 0.34) + lb, col_l, 2.2)
+		else:
+			ci.draw_line(gpv(c + Vector2(-0.3, 0)) + lb, gpv(c + Vector2(0.3, 0)) + lb, col_l, 2.2)
+			ci.draw_line(gpv(c + Vector2(0, -0.3)) + lb, gpv(c + Vector2(0, 0.3)) + lb, col_l, 2.2)
 		return
 	_poly(ci, _tile_pts(x + 0.12, y + 0.12, 0.76, 0.76), fill)
 	_loop(ci, _tile_pts(x + 0.12, y + 0.12, 0.76, 0.76), edge, 1.6)
@@ -596,6 +672,11 @@ func _body_bld_chunk(ci, cx: int, cy: int) -> void:
 	for b in list:
 		if build_anim.has(b.id):
 			continue
+		if design_v2 and iso:
+			# sombra suave en el suelo, hacia abajo a la derecha
+			var sz := float(b.size)
+			_poly(ci, _tile_pts(b.x + 0.12, b.y + 0.12, sz + 0.25, sz + 0.25), Color(0, 0, 0, 0.16))
+			_poly(ci, _tile_pts(b.x + 0.1, b.y + 0.1, sz + 0.1, sz + 0.1), Color(0, 0, 0, 0.22))
 		var col := building_color(b.type)
 		if b.type == "base":
 			col = Color.html(PHASE_COL[clampi(sim.phase, 0, 7)])
@@ -730,6 +811,12 @@ func _draw_overlay(ci) -> void:
 					var d1: Vector2 = f["pos"] + Vector2(cos(ang), sin(ang)) * (6.0 + 30.0 * u)
 					var d2: Vector2 = f["pos"] + Vector2(cos(ang), sin(ang)) * (14.0 + 42.0 * u)
 					ci.draw_line(d1, d2, Color(col4.r, col4.g, col4.b, 1.0 - u), 2.0)
+			"spark":
+				var seed_ := int(str(f["text"]))
+				for i in range(7):
+					var ang2 := float((seed_ + i * 97) % 360) * PI / 180.0
+					var sp3: Vector2 = f["pos"] + Vector2(cos(ang2) * 38.0, sin(ang2) * 19.0 - 30.0) * u + Vector2(0, 70.0 * u * u)
+					ci.draw_circle(sp3, 2.6 * (1.0 - u) + 0.6, Color(minf(col4.r + 0.4, 1.0), minf(col4.g + 0.4, 1.0), minf(col4.b + 0.4, 1.0), 1.0 - u))
 			"rise":
 				var rp: Vector2 = f["pos"] + Vector2(0, -46.0 * u * (2.0 - u))
 				var rc: Color = f["col"]
@@ -816,6 +903,8 @@ func _handle_event(e: Dictionary) -> void:
 				if b != null:
 					var ic := sim.db.item_color(str(e["item"]))
 					add_fx("ring", gp(b.x + b.size * 0.5, b.y + b.size * 0.5), ic, "", 0.6)
+					if design_v2:
+						add_fx("spark", gp(b.x + b.size * 0.5, b.y + b.size * 0.5) + lift(12.0), ic, str(randi() % 1000), 0.7)
 					if design_v2:
 						add_fx("rise", gp(b.x + b.size * 0.5, b.y + b.size * 0.5) + lift(14.0), ic, str(sim.db.items[str(e["item"])]["shape"]), 0.9)
 		"objective":
@@ -1278,6 +1367,12 @@ func _draw_machines_fx(node) -> void:
 		var top_c := draw_building(ci, b.type, b.x, b.y, b.size, col, 1.0, 1.0, bob, 0.6 + 0.4 * sin(t_anim * 9.0 + float(b.id)))
 		var gr := 3.2 * float(b.size) + 2.0
 		_gear(ci, top_c + Vector2(-gr * 1.3, gr * 0.5), gr, t_anim * 4.0 * (1.0 if b.id % 2 == 0 else -1.0), col)
+		if SMOKE_TYPES.has(b.type):
+			# humo: tres bocanadas que suben, crecen y se desvanecen
+			for k in range(3):
+				var u := fmod(t_anim * 0.55 + float(k) / 3.0 + float(b.id) * 0.13, 1.0)
+				var sp2 := top_c + Vector2(gr * 0.9 + 6.0 * u, -10.0 - 34.0 * u)
+				ci.draw_circle(sp2, 3.0 + 7.0 * u, Color(0.75, 0.8, 0.9, 0.28 * (1.0 - u)))
 		if b.recipe != "" and sim.db.recipes.has(b.recipe):
 			var cyc := float(sim.db.recipes[b.recipe]["cycle"])
 			var pr := clampf(b.progress / maxf(cyc, 0.1), 0.0, 1.0)

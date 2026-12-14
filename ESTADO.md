@@ -91,3 +91,8 @@ APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comproba
 - Letra de títulos «Kenney Future» (CC0, anotada en CREDITS.md): fase actual, cartel de fase, títulos de ventanas, título y créditos. El texto normal sigue con Open Sans.
 - Herramientas: `skip_title` en smoke, diseño y adaptación; la pantalla de título se comprueba en la prueba de adaptación (estado «titulo») y sale en las capturas de diseño (`07_titulo`).
 - Resultado (APK v1.0.0-build51): 46/46 tests, partida automática VICTORIA, adaptación 0 problemas en 9 pantallas × 7 tamaños (incluida la de título). Capturas revisadas: título centrado y a pantalla completa; cartel de fase en una línea. Sin probar en móvil: el fundido al cargar y la deriva de la cámara en el título.
+
+## Objetos y cintas en 3D, pulido gráfico (14-dic-2026, pedido por el usuario)
+- Objetos de cinta: cada uno es un relieve en 3D isométrico (shader `ITEM3D`: huella + altura, recorrido vertical con 12 pasos y 3 de afinado), con cara de arriba iluminada según su inclinación, laterales más oscuros, contorno claro y sombra. Color propio por objeto en `data/items.json`. Hoja de muestra: `tools/item_sheet.gd` → `dis_objetos.png` en el informe de CI.
+- Cintas en 3D: sombra en el suelo, bancada de 7 px con laterales metálicos y raíles de 9,5 px, banda de goma con listones que avanzan a la velocidad real, flecha tenue, tapas con rodillo en los extremos sueltos. Divisores y fusionadores elevados a la misma altura. Los objetos van 7 px más arriba (`lift_px` en el shader).
+- Pulido: sombras suaves bajo los edificios, humo en las máquinas con chimenea mientras trabajan, chispas al entregar a la Base, suelo con variación suave y piedrecitas, la cámara se desliza al ir a un atasco, vibración corta al construir.

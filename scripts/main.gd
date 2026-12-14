@@ -230,6 +230,8 @@ func _on_sim_event(e: Dictionary) -> void:
 		save_now()
 	elif str(e["t"]) == "objective":
 		vibrate(40)
+	elif str(e["t"]) == "built":
+		vibrate(18)
 
 func _apply_settings() -> void:
 	Engine.max_fps = 30 if bool(settings.get("battery", false)) else 0
