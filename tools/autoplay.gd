@@ -149,12 +149,14 @@ func _build_cell(item: String, need: int) -> void:
 		return
 	var s := int(sim.db.buildings[mtype]["size"])
 	var ins: Array = r["batch_in"].keys()
-	if ins.size() > s:
-		_err("fase %d: %s necesita %d entradas y la máquina solo tiene %d casillas por arriba" % [sim.phase + 1, item, ins.size(), s])
+	if ins.size() > 2 * s:
+		_err("fase %d: %s necesita %d entradas; el bot solo sabe meter %d" % [sim.phase + 1, item, ins.size(), 2 * s])
 		return
+	# con más ingredientes que casillas por arriba, se deja un hueco de 3 a la izquierda de cada máquina
+	var pitch := s + (3 if ins.size() > s else 0)
 	var per_min := float(r["batch_out"][item]) / float(r["cycle"]) * 60.0 * (1.0 + float(sim.mult["machine_speed"]))
 	var n := clampi(int(ceil(need / (per_min * TARGET_MIN))), 1, MAX_MACHINES)
-	var w := n * s
+	var w := n * pitch
 	var a := _find_area(w + 1, s + 3)
 	if a.x < 0:
 		_err("fase %d: no hay sitio para la fila de %s" % [sim.phase + 1, item])
@@ -163,23 +165,33 @@ func _build_cell(item: String, need: int) -> void:
 	var mx := a.x
 	var my := a.y + 2
 	for i in range(n):
-		var res := sim.place(mtype, mx + i * s, my)
+		var ox := mx + i * pitch + (pitch - s)
+		var res := sim.place(mtype, ox, my)
 		if not res["ok"]:
 			_err("fase %d: no se pudo colocar %s: %s" % [sim.phase + 1, mtype, str(res["msg"])])
 			continue
 		cell["machines"] = int(cell["machines"]) + 1
-		cell["tiles"].append(Vector2i(mx + i * s, my))
+		cell["tiles"].append(Vector2i(ox, my))
 		if not sim.set_recipe(res["id"], rid):
 			_err("fase %d: no se pudo elegir la receta de %s" % [sim.phase + 1, item])
 		# una cinta de entrada de 2 casillas por ingrediente, bajando hacia la máquina
 		for j in range(ins.size()):
-			var fx := mx + i * s + j
-			var tiles := [Vector2i(fx, my - 2), Vector2i(fx, my - 1)]
-			var rb := sim.place_belt_path(tiles, _belt_kind(), 1)
+			var tiles := []
+			var dir := 1
+			if j < s:
+				# por arriba, bajando hacia la máquina
+				tiles = [Vector2i(ox + j, my - 2), Vector2i(ox + j, my - 1)]
+			else:
+				# por la izquierda, hacia el este (la casilla de más a la izquierda del hueco queda libre)
+				var fy := my + (j - s)
+				tiles = [Vector2i(ox - 2, fy), Vector2i(ox - 1, fy)]
+				dir = 0
+			var rb := sim.place_belt_path(tiles, _belt_kind(), dir)
 			if not rb["ok"]:
 				_err("fase %d: cinta de entrada de %s: %s" % [sim.phase + 1, item, str(rb["msg"])])
 			cell["tiles"].append_array(tiles)
-			cell["feeders"].append([(my - 2) * K.N + fx, int(sim.db.item_index[str(ins[j])]), 1])
+			var t0: Vector2i = tiles[0]
+			cell["feeders"].append([t0.y * K.N + t0.x, int(sim.db.item_index[str(ins[j])]), dir])
 	# salida común por debajo de la fila y camino hasta la Base
 	var row := []
 	for x in range(mx, mx + w):
