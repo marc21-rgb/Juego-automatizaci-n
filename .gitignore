@@ -1,0 +1,12 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+# Compilación y firma: NUNCA al repositorio
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+keystore*.b64
+secrets/

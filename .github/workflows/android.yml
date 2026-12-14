@@ -1,0 +1,121 @@
+name: APK Android
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necesario para publicar en Releases
+
+env:
+  # Única fuente de verdad de la versión de Godot. Cambiar aquí para actualizar.
+  GODOT_VERSION: "4.6.2"
+  GODOT_CHANNEL: "stable"
+  ANDROID_PLATFORM: "android-35"
+  ANDROID_BUILD_TOOLS: "35.0.1"
+  ANDROID_NDK: "28.1.13356709"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar secretos de firma
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          AL: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ] || [ -z "$AL" ]; then
+            echo "::error::Faltan secretos de firma (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS). No se firma con claves de depuración para no romper las actualizaciones."
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Instalar Android SDK y NDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
+          echo "SDK en $SDK"
+          SDKM="$(command -v sdkmanager || echo "$SDK/cmdline-tools/latest/bin/sdkmanager")"
+          yes | "$SDKM" --sdk_root="$SDK" --licenses >/dev/null || true
+          "$SDKM" --sdk_root="$SDK" "platform-tools" "platforms;${ANDROID_PLATFORM}" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" "cmake;3.10.2.4988404" "ndk;${ANDROID_NDK}"
+          echo "ANDROID_SDK_PATH=$SDK" >> "$GITHUB_ENV"
+
+      - name: Descargar Godot y plantillas de exportación
+        run: |
+          V="${GODOT_VERSION}-${GODOT_CHANNEL}"
+          BASE="https://github.com/godotengine/godot/releases/download/${V}"
+          curl -fsSL -o godot.zip "${BASE}/Godot_v${V}_linux.x86_64.zip"
+          curl -fsSL -o templates.tpz "${BASE}/Godot_v${V}_export_templates.tpz"
+          unzip -q godot.zip
+          sudo mv "Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          TPL="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_CHANNEL}"
+          mkdir -p "$TPL"
+          unzip -q templates.tpz -d tpl
+          mv tpl/templates/* "$TPL/"
+          godot --version
+
+      - name: Configurar editor para Android
+        run: |
+          mkdir -p "$HOME/.config/godot"
+          MAJMIN="${GODOT_VERSION%.*}"
+          cat > "$HOME/.config/godot/editor_settings-${MAJMIN}.tres" <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_SDK_PATH}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          EOT
+
+      - name: Versión de la app
+        run: |
+          # versionCode siempre creciente para que Android acepte actualizaciones
+          CODE=$(( 100 + GITHUB_RUN_NUMBER ))
+          NAME=$(grep -oP '^config/version="\K[^"]+' project.godot)
+          sed -i "s/^version\/code=.*/version\/code=${CODE}/; s/^version\/name=.*/version\/name=\"${NAME}\"/" export_presets.cfg
+          echo "APP_VERSION=${NAME}" >> "$GITHUB_ENV"
+          echo "APP_CODE=${CODE}" >> "$GITHUB_ENV"
+
+      - name: Importar proyecto y exportar APK firmado
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/release.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > release.keystore
+          mkdir -p build
+          godot --headless --import || true
+          godot --headless --export-release "Android" build/lumen.apk
+          rm -f release.keystore
+          ls -l build/
+
+      - name: Verificar firma del APK
+        run: |
+          BT="${ANDROID_SDK_PATH}/build-tools/${ANDROID_BUILD_TOOLS}"
+          "$BT/apksigner" verify --print-certs build/lumen.apk | tee cert.txt
+          grep -m1 "SHA-256 digest" cert.txt || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lumen-apk
+          path: build/lumen.apk
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${APP_VERSION}-build${GITHUB_RUN_NUMBER}"
+          cp build/lumen.apk "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+          gh release create "$TAG" "build/lumen-${APP_VERSION}-build${GITHUB_RUN_NUMBER}.apk" \
+            --title "Lumen ${APP_VERSION} (compilación ${GITHUB_RUN_NUMBER})" \
+            --notes "APK firmado con la clave definitiva. Instálalo encima de la versión anterior para conservar la partida." \
+            --prerelease --target "$GITHUB_SHA"
