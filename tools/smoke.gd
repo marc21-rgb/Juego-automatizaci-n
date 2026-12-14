@@ -109,6 +109,7 @@ func _process(_delta: float) -> bool:
 			var mm: MultiMesh = main.view.items_mm.multimesh
 			print("SMOKE diag items: sim.item_n=%d mm.visible=%d mm.count=%d buf=%d ticks=%d paused=%s runner_sim_ok=%s" % [main.sim.item_n, mm.visible_instance_count, mm.instance_count, mm.buffer.size(), main.sim.tick_count, str(main.runner.paused), str(main.runner.sim == main.sim)])
 			print("SMOKE diag primer item: ", main.sim.item_buf.slice(0, 16))
+			print("SMOKE render: llamadas de dibujo=%d, primitivas=%d, objetos=%d, tiempo de proceso=%.1f ms" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 			print("SMOKE diag vista: iso=%s zoom=%.2f pos=%s scale=%s" % [str(main.view.iso), main.view.zoom, str(main.view.position), str(main.view.scale)])
 		180: _shot("09_escenario_iso")
 		181: main.view.set_iso_mode(false)
@@ -119,6 +120,7 @@ func _process(_delta: float) -> bool:
 			main.view.focus_tile(Vector2i(50, 60))
 		220:
 			_shot("11_escenario_lejos")
+			print("SMOKE render lejos: llamadas de dibujo=%d, primitivas=%d, tiempo de proceso=%.1f ms" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
 			print("SMOKE fps en xvfb (software, no es un movil): %d" % Engine.get_frames_per_second())
 			quit(0)
 	return false

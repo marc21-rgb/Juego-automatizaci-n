@@ -95,8 +95,11 @@ func _build() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for s in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + s, 6)
+	var ins := _safe_insets()
+	margin.add_theme_constant_override("margin_left", 6 + int(ins.x))
+	margin.add_theme_constant_override("margin_top", 6 + int(ins.y))
+	margin.add_theme_constant_override("margin_right", 6 + int(ins.z))
+	margin.add_theme_constant_override("margin_bottom", 6 + int(ins.w))
 	add_child(margin)
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -303,6 +306,19 @@ func _build() -> void:
 	speed_label = UiKit.label("", 13, UiKit.WARN)
 	speed_label.position = Vector2(8, 300)
 	add_child(speed_label)
+
+## Márgenes (izquierda, arriba, derecha, abajo) en unidades de interfaz para esquivar muescas y bordes redondeados.
+func _safe_insets() -> Vector4:
+	var f := maxf(get_window().content_scale_factor, 0.5)
+	var sa := DisplayServer.get_display_safe_area()
+	var ws := DisplayServer.window_get_size()
+	if sa.size.x <= 0 or ws.x <= 0:
+		return Vector4.ZERO
+	var l := maxf(float(sa.position.x), 0.0) / f
+	var t := maxf(float(sa.position.y), 0.0) / f
+	var r := maxf(float(ws.x - (sa.position.x + sa.size.x)), 0.0) / f
+	var b := maxf(float(ws.y - (sa.position.y + sa.size.y)), 0.0) / f
+	return Vector4(minf(l, 80.0), minf(t, 40.0), minf(r, 80.0), minf(b, 40.0))
 
 func _click() -> void:
 	audio.sfx("clic")
