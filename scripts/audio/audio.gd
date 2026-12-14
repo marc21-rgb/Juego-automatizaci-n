@@ -3,10 +3,10 @@ extends Node
 ## Música por capas (se suman según la fase) y efectos de sonido. Todo el audio es propio (tools/make_audio.py).
 
 const STEM_FILES := {
-	"base": preload("res://assets/audio/musica_base.wav"),
-	"ritmo": preload("res://assets/audio/musica_ritmo.wav"),
-	"arpa": preload("res://assets/audio/musica_arpa.wav"),
-	"brillo": preload("res://assets/audio/musica_brillo.wav"),
+	"base": preload("res://assets/audio/musica_base.ogg"),
+	"ritmo": preload("res://assets/audio/musica_ritmo.ogg"),
+	"arpa": preload("res://assets/audio/musica_arpa.ogg"),
+	"brillo": preload("res://assets/audio/musica_brillo.ogg"),
 }
 const SFX_FILES := {
 	"clic": preload("res://assets/audio/sfx_clic.wav"),
@@ -36,10 +36,8 @@ var playing_music: bool = false
 
 func _ready() -> void:
 	for k in STEM_FILES:
-		var st: AudioStreamWAV = (STEM_FILES[k] as AudioStreamWAV).duplicate()
-		st.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		st.loop_begin = 0
-		st.loop_end = st.data.size() / 2
+		var st: AudioStreamOggVorbis = (STEM_FILES[k] as AudioStreamOggVorbis).duplicate()
+		st.loop = true
 		var p := AudioStreamPlayer.new()
 		p.stream = st
 		p.volume_db = -80.0

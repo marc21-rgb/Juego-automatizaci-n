@@ -8,7 +8,7 @@ const TH := 32.0                    # alto de casilla isométrica
 const TOP_TILE := 48.0              # tamaño de casilla en vista cenital
 const CHUNK := 20                   # casillas por lado de cada trozo de dibujado
 const MAXI := 3                     # objetos por casilla de cinta
-const SPACING := 0.5                # separación mínima entre objetos de cinta (casillas)
+const SPACING := 1.0                # separación mínima entre objetos de cinta (casillas): objetos grandes sin solaparse
 const DT := 0.1                     # 10 ticks por segundo
 
 const DX := [1, 0, -1, 0]
@@ -33,7 +33,7 @@ const KIND_CROSS := 6
 
 const KIND_OF := {"belt_mk1": 1, "belt_mk2": 2, "belt_mk3": 3, "splitter": 4, "merger": 5, "bridge": 6}
 const TYPE_OF_KIND := ["", "belt_mk1", "belt_mk2", "belt_mk3", "splitter", "merger", "bridge"]
-const BELT_SPEED := [0.0, 0.5, 1.0, 2.25]   # casillas/s (60, 120 y 270 por minuto con separación 0,5)
+const BELT_SPEED := [0.0, 1.0, 2.0, 4.5]    # casillas/s (60, 120 y 270 por minuto con separación 1)
 
 const SHAPE_IDS := {
 	"circle": 0, "square": 1, "hexagon": 2, "triangle": 3, "diamond": 4, "drop": 5, "bar": 6,

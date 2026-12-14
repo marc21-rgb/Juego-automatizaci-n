@@ -50,7 +50,7 @@ func _ready() -> void:
 	add_child(audio)
 	audio.set_volumes(float(settings.get("music", 0.7)), float(settings.get("sfx", 0.8)))
 	view = WorldView.new()
-	view.design_v2 = Engine.has_meta("design_v2") and bool(Engine.get_meta("design_v2"))
+	view.design_v2 = not Engine.has_meta("design_v2") or bool(Engine.get_meta("design_v2"))
 	add_child(view)
 	view.setup(sim, runner)
 	view.hint_on = bool(settings.get("hints", true))

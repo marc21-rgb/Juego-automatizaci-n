@@ -1,7 +1,8 @@
 {
   "inventory": {
     "plate": 50,
-    "rod": 50
+    "rod": 50,
+    "wood": 6
   },
   "manual": {
     "gather_per_min": 10,

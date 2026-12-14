@@ -4,12 +4,12 @@
     {
       "id": "p0_wood",
       "phase": 0,
-      "text": "Recoge 8 de madera",
+      "text": "Recoge 3 de madera",
       "hint": "Toca un árbol verde: se recoge solo, 10 por minuto.",
       "type": "gather",
       "params": {
         "res": "wood",
-        "n": 8
+        "n": 3
       },
       "reward": {
         "plate": 5

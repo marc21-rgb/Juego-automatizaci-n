@@ -257,7 +257,7 @@ func test_bot_delivers_plate_to_base_by_belt():
 		var path := TH.find_path(sim, start, goal)
 		if path.is_empty():
 			continue
-		path.append(Vector2i(base.x, base.y + 1))   # como al arrastrar el dedo hasta tocar la Base: la última cinta mira hacia ella
+		# sin arrastrar hasta dentro de la Base: el último tramo se gira solo hacia ella
 		var r := sim.place_belt_path(path, 1, 0)
 		if not r["ok"]:
 			continue
@@ -268,3 +268,22 @@ func test_bot_delivers_plate_to_base_by_belt():
 		break
 	if not done:
 		pending("ningún yacimiento de hierro permite esta disposición con la semilla de prueba")
+
+
+func test_belt_end_turns_toward_adjacent_building():
+	var sim := Sim.new(DB.new(), 777)
+	sim.new_game()
+	for id in sim.db.item_ids:
+		sim.stock[id] = 9999
+	var base: Bld = sim.blds[sim.base_id]
+	# cinta que pasa por encima de la Base, en paralelo, y acaba junto a su esquina
+	var y := base.y - 1
+	var tiles := []
+	for x in range(base.x - 4, base.x + 1):
+		tiles.append(Vector2i(x, y))
+	var r := sim.place_belt_path(tiles, 1, 0)
+	assert_true(r["ok"], "se traza la cinta")
+	var last: int = y * K.N + base.x
+	assert_eq(int(sim.b_dir[last]), 1, "el último tramo mira hacia la Base (abajo)")
+	var mid: int = y * K.N + base.x - 2
+	assert_eq(int(sim.b_dir[mid]), 0, "los demás tramos siguen el trazo")

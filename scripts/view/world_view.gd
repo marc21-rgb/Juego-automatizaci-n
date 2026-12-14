@@ -64,6 +64,8 @@ var glow_mm: MultiMeshInstance2D
 var item_mat: ShaderMaterial
 var light_tex: ImageTexture
 var light_img: Image
+var flow_tex: ImageTexture
+var _flow_up: float = 0.0
 var _belt_cycle: Array = []
 var _belt_cycle_i: int = 0
 var _flow_timer: float = 0.0
@@ -227,6 +229,9 @@ func _get_belt_mat() -> ShaderMaterial:
 		bs.code = Shaders.BELT_V2
 		belt_mat = ShaderMaterial.new()
 		belt_mat.shader = bs
+		var fi := Image.create(K.N, K.N, false, Image.FORMAT_L8)
+		flow_tex = ImageTexture.create_from_image(fi)
+		belt_mat.set_shader_parameter("flow_tex", flow_tex)
 	return belt_mat
 
 func _dn(z: int, fn: Callable) -> DrawNode:
@@ -662,15 +667,23 @@ func _draw_overlay(ci) -> void:
 				for e in sim.paste_preview(bp, ox, oy):
 					var cc2 := GOOD if e["ok"] else BAD
 					_tile_diamond(ci, e["x"], e["y"], e["s"], Color(cc2.r, cc2.g, cc2.b, 0.2), cc2)
-	# alertas de atasco
+	# alertas de atasco: solo las que se ven (como mucho 40) y sin texto, que es caro de dibujar
+	var vrect := Rect2(-position / zoom, get_viewport_rect().size / zoom).grow(60.0)
+	var shown := 0
 	for a in alerts:
+		if shown >= 40:
+			break
 		var b2: Bld = sim.blds.get(int(a["id"]))
 		if b2 == null:
 			continue
 		var c2 := gp(b2.x + b2.size * 0.5, b2.y + b2.size * 0.5) + lift(8.0 + 5.0 * b2.size + 18.0)
+		if not vrect.has_point(c2):
+			continue
+		shown += 1
 		var r := 9.0 + 3.0 * pulse
 		ci.draw_circle(c2, r, Color(BAD.r, BAD.g, BAD.b, 0.85))
-		ci.draw_string(ThemeDB.fallback_font, c2 + Vector2(-3.5, 5.5), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+		ci.draw_line(c2 + Vector2(0, -5.5), c2 + Vector2(0, 1.5), Color.WHITE, 2.4)
+		ci.draw_circle(c2 + Vector2(0, 4.6), 1.4, Color.WHITE)
 	# pista del tutorial
 	if hint_on:
 		var h := hint_target()
@@ -814,9 +827,17 @@ func _process(delta: float) -> void:
 				belt_nodes[key].queue_redraw()
 				bld_nodes[key].queue_redraw()
 		sim.dirty_chunks.clear()
-	# brillo de cintas según caudal: refresco por turnos
+	# brillo de cintas según caudal (v2: textura que lee el shader, sin redibujar)
 	_flow_timer += delta
-	if _flow_timer > 0.35:
+	if design_v2:
+		_flow_up += delta
+		if _flow_up > 0.5 and not runner.busy() and sim.flow_bytes.size() == K.N * K.N:
+			_flow_up = 0.0
+			flow_tex.update(Image.create_from_data(K.N, K.N, false, Image.FORMAT_L8, sim.flow_bytes))
+			var bm := _get_belt_mat()
+			bm.set_shader_parameter("iso_amt", 1.0 if iso else 0.0)
+			bm.set_shader_parameter("speed_mult", 1.0 + float(sim.mult.get("belt_speed", 0.0)))
+	elif _flow_timer > 0.35:
 		_flow_timer = 0.0
 		if _belt_cycle.is_empty() or _belt_cycle_i >= _belt_cycle.size():
 			_belt_cycle = []
@@ -1197,8 +1218,15 @@ func _draw_machines_fx(node) -> void:
 		var cc := draw_box(ci, b.x, b.y, b.size, maxf(hh * k, 0.5), col0, clampf(u * 3.0, 0.0, 1.0))
 		if u > 0.5:
 			draw_icon(ci, cc, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col0)
-	# máquinas trabajando: suben y bajan, engranaje que gira y barra de progreso
+	# máquinas trabajando: suben y bajan, engranaje que gira y barra de progreso.
+	# Nivel de detalle: de lejos no se animan (no se aprecia y cuesta CPU) y como mucho 120 por fotograma.
+	var drawn := 0
+	if zoom < 0.55:
+		ci.flush(node, node.keep)
+		return
 	for b in sim.bld_list:
+		if drawn >= 120:
+			break
 		if b.type == "base" or b.type == "storage":
 			continue
 		if not (b.active or b.running):
@@ -1212,6 +1240,7 @@ func _draw_machines_fx(node) -> void:
 		var col := building_color(b.type)
 		var base_h: float = (8.0 + 5.0 * b.size) if iso else 0.0
 		var bob := (1.3 + 1.3 * sin(t_anim * 6.0 + float(b.id) * 1.7)) if iso else 0.0
+		drawn += 1
 		var top_c := draw_box(ci, b.x, b.y, b.size, base_h + bob, col)
 		draw_icon(ci, top_c, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col)
 		var gr := 3.2 * float(b.size) + 2.0

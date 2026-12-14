@@ -137,11 +137,38 @@ func _process(_delta: float) -> bool:
 		samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	if frame == 500:
 		_report("lejos")
+		main.view.zoom = 1.0
+		main.view.focus_tile(Vector2i(45, 60))
+	# atribución: ventanas de 60 fotogramas quitando una parte cada vez
+	var parts := [["sin_superposicion", 520], ["sin_interfaz", 600], ["sin_animacion_maquinas", 680], ["base_otra_vez", 760]]
+	for pi in parts:
+		var f0: int = pi[1]
+		if frame == f0:
+			_toggle(str(pi[0]), true)
+		if frame > f0 + 5 and frame <= f0 + 65:
+			samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		if frame == f0 + 66:
+			_report(str(pi[0]))
+			_toggle(str(pi[0]), false)
+	if frame == 840:
 		print("SMOKE memoria: estatica=%.1f MB, objetos=%d, nodos=%d, recursos=%d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
+		print("SMOKE atascos avisados: %d" % main.view.alerts.size())
 		quit(0)
 	return false
 
 var samples: Array = []
+
+func _toggle(what: String, off: bool) -> void:
+	match what:
+		"sin_superposicion":
+			main.view.overlay.visible = not off
+			main.view.overlay.set_process(not off)
+		"sin_interfaz":
+			main.hud.visible = not off
+			main.hud.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
+		"sin_animacion_maquinas":
+			if main.view.machines_fx != null:
+				main.view.machines_fx.visible = not off
 
 func _report(label: String) -> void:
 	samples.sort()

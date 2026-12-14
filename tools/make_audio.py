@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Genera la música (capas en bucle) y los efectos de sonido del juego. Obra propia, sin muestras de terceros.
 Uso: python3 tools/make_audio.py  ->  assets/audio/*.wav  (16 bits, mono, 22050 Hz)"""
-import os, wave
+import os
+import subprocess, wave
 import numpy as np
 
 SR = 22050
@@ -150,6 +151,10 @@ def noise_burst(dur, cutoff=3000, decay=0.12, vol=1.0):
 def main():
     for name, fn in [("musica_base", stem_pad), ("musica_ritmo", stem_pulse), ("musica_arpa", stem_arp), ("musica_brillo", stem_shimmer)]:
         write(name, fn(), 0.8)
+        # la música va en OGG Vorbis (10 veces más pequeña en el APK)
+        wav = os.path.join(OUT, name + ".wav")
+        subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", wav, "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, name + ".ogg")], check=True)
+        os.remove(wav)
     write("sfx_clic", sfx_tone([880], 0.05, "sq", d=0.03) * 0.5)
     write("sfx_colocar", np.concatenate([sfx_tone([330], 0.05, "tri", d=0.05), sfx_tone([495], 0.09, "tri", d=0.08)]))
     write("sfx_cinta", sfx_tone([440, 523, 659], 0.04, "tri", d=0.04, gap=0.0) * 0.6)

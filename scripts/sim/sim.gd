@@ -84,6 +84,8 @@ var dirty_all: bool = true
 # --- luz y dibujado
 var light := PackedByteArray()
 var light_rgba := PackedByteArray()
+## Caudal de cada casilla de cinta (0-255) para el brillo en el shader: sin redibujar.
+var flow_bytes := PackedByteArray()
 var reveal: bool = false
 var light_dirty: bool = true
 var iso: bool = true
@@ -112,6 +114,7 @@ func _alloc() -> void:
 	b_cnt.resize(n)
 	b_rr.resize(n)
 	b_flow.resize(n)
+	flow_bytes.resize(n)
 	light.resize(n)
 	b_item.resize(n * MAXI)
 	b_item.fill(-1)
@@ -515,6 +518,8 @@ func place_belt_path(tiles: Array, kind: int, default_dir: int = 0) -> Dictionar
 			d = dir_between(p, tiles[i + 1])
 		if d < 0:
 			d = last
+			if i > 0 and i == tiles.size() - 1:
+				d = _end_dir_toward_building(tiles, d)
 		last = d
 		var r := _place_belt_tile(p.x, p.y, kind, d, ops)
 		if not r["ok"]:
@@ -525,6 +530,42 @@ func place_belt_path(tiles: Array, kind: int, default_dir: int = 0) -> Dictionar
 		_push_undo(ops)
 		_event({"t": "belts", "n": ops.size()})
 	return {"ok": ops.size() > 0, "msg": msg, "placed": ops.size()}
+
+## El último tramo de una cinta se gira solo hacia el edificio que tiene al lado
+## (si delante no hay nada), para que entregue sin tener que arrastrar hasta dentro.
+## Nunca hacia el edificio del que sale la cinta (el que toca su primera casilla).
+func _end_dir_toward_building(tiles: Array, d: int) -> int:
+	var p: Vector2i = tiles.back()
+	var fx := p.x + int(K.DX[d])
+	var fy := p.y + int(K.DY[d])
+	if fx >= 0 and fy >= 0 and fx < N and fy < N:
+		var ft := fy * N + fx
+		if occ[ft] != 0 or b_kind[ft] != 0:
+			return d
+	var src := {}
+	var p0: Vector2i = tiles[0]
+	for dd in range(4):
+		var sx := p0.x + int(K.DX[dd])
+		var sy := p0.y + int(K.DY[dd])
+		if sx >= 0 and sy >= 0 and sx < N and sy < N and occ[sy * N + sx] != 0:
+			src[occ[sy * N + sx]] = true
+	var back := (d + 2) % 4
+	var best := -1
+	for dd in [(d + 1) % 4, (d + 3) % 4]:
+		if dd == back:
+			continue
+		var nx := p.x + int(K.DX[dd])
+		var ny := p.y + int(K.DY[dd])
+		if nx < 0 or ny < 0 or nx >= N or ny >= N:
+			continue
+		var bid: int = occ[ny * N + nx]
+		if bid == 0 or src.has(bid):
+			continue
+		if bid == base_id:
+			return dd
+		if best < 0:
+			best = dd
+	return best if best >= 0 else d
 
 func set_recipe(bid: int, recipe: String) -> bool:
 	var b: Bld = blds.get(bid)
@@ -1180,6 +1221,7 @@ func _step_manual(dt: float) -> void:
 func _slow_step() -> void:
 	for t in belt_tiles:
 		b_flow[t] *= 0.85
+		flow_bytes[t] = int(clampf(b_flow[t] / 3.0, 0.0, 1.0) * 255.0)
 	for b in bld_list:
 		var bad: bool = b.status == K.ST_OUT_BLOCKED or b.status == K.ST_NO_FUEL or b.status == K.ST_NO_POWER
 		if b.status == K.ST_NO_INPUT and b.type != "storage":

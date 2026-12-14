@@ -146,11 +146,17 @@ void fragment() {
 const BELT_V2 := """
 shader_type canvas_item;
 uniform float anim = 0.0;
+uniform float iso_amt = 1.0;
+uniform float speed_mult = 1.0;
+uniform sampler2D flow_tex : filter_nearest;
 varying vec4 vcol;
 varying vec2 vuv;
+varying vec2 vgrid;
 void vertex() {
 	vcol = COLOR;
 	vuv = UV;
+	vec2 gi = vec2((VERTEX.x / 32.0 + VERTEX.y / 16.0) * 0.5, (VERTEX.y / 16.0 - VERTEX.x / 32.0) * 0.5);
+	vgrid = mix(VERTEX / 48.0, gi, iso_amt);
 }
 void fragment() {
 	if (vuv.y < -0.5) {
@@ -158,14 +164,15 @@ void fragment() {
 	} else {
 		float cls = floor(vuv.y * 0.5 + 0.01);
 		float v = vuv.y - cls * 2.0;
-		float speed = 0.5;
-		if (cls > 1.5) speed = 1.0;
-		if (cls > 2.5) speed = 2.25;
+		float speed = 1.0;
+		if (cls > 1.5) speed = 2.0;
+		if (cls > 2.5) speed = 4.5;
+		speed *= speed_mult;
 		float c = abs(v - 0.5) * 1.1;
 		float ph = fract(vuv.x * 2.0 - anim * speed * 2.0 + c);
 		float band = smoothstep(0.0, 0.08, ph) * (1.0 - smoothstep(0.20, 0.32, ph));
 		float edge = smoothstep(0.36, 0.46, abs(v - 0.5));
-		float g = vcol.a;
+		float g = texture(flow_tex, (floor(vgrid) + 0.5) / 200.0).r;
 		vec3 tier = vcol.rgb;
 		vec3 dark = vec3(0.045, 0.075, 0.13);
 		vec3 col = mix(dark, tier * 0.5, g * 0.6);
