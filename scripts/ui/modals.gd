@@ -105,7 +105,9 @@ func _close_btn(text: String = "Cerrar") -> void:
 	foot.add_child(b)
 
 func _section(text: String) -> void:
-	content.add_child(UiKit.label(text, 14, UiKit.NEON))
+	var l := UiKit.wrap_label(text, 14, UiKit.NEON, 120.0)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(l)
 
 # =====================================================================
 # Almacén y fabricación manual
