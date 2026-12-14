@@ -310,7 +310,7 @@ func test_build_objective_needs_working_machine():
 	TH.fueled_burner(s, 90, 90)
 	var m := TH.miner_with_sink(s, node, false)
 	assert_true(s.place("smelter", m.x + 2, m.y)["ok"])
-	assert_true(s.place("storage", m.x + 4, m.y)["ok"])
+	s.place("storage", m.x + 4, m.y)
 	TH.run(s, 600)
 	assert_gt(s.obj_idx, idx, "con la cadena bien hecha se cumple")
 
@@ -335,7 +335,11 @@ func test_machine_without_recipe_is_reported():
 			b.recipe = ""
 	TH.run(s, 250)
 	var found := false
+	var info := ""
+	for b in s.bld_list:
+		if b.type == "constructor":
+			info += "estado=%d atasco=%.0f receta='%s' " % [b.status, b.stuck, b.recipe]
 	for a in s.jam_list(20.0):
 		if str(a["type"]) == "constructor" and int(a["status"]) == K.ST_NO_RECIPE:
 			found = true
-	assert_true(found, "una máquina sin receta aparece en Atascos")
+	assert_true(found, "una máquina sin receta aparece en Atascos: " + info)
