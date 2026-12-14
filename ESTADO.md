@@ -1,6 +1,6 @@
 # Estado del proyecto
 
-Última actualización: paso 0 (14-dic-2026).
+Última actualización: paso 0 COMPLETADO (14-dic-2026). Siguiente: paso 1.
 
 ## Hecho
 - Proyecto Godot mínimo (`project.godot`, `scenes/main.tscn`, pantalla de arranque con cuadrícula tenue).
@@ -9,7 +9,7 @@
 - Clave de firma generada fuera del repositorio.
 
 ## Pendiente (paso 0)
-- Confirmar que el APK se instala en el móvil.
+- (Paso 0 terminado: la compilación 3 se instaló y arrancó en el móvil del usuario.)
 - Primera compilación sin verificar. Los logs de Actions no se leen desde la sesión; se usa el registro en Releases.
 - Secretos de firma creados por el usuario (14-dic-2026); copia de seguridad en su Drive.
 
@@ -32,4 +32,5 @@ Ver sección 8 de `juego_fabricas_prompt.md`: 1 datos JSON y script de equilibri
 - Android: el registro de desarrollador es obligatorio desde 30-sep-2026 solo en Brasil, Indonesia, Singapur y Tailandia; en 2027 se amplía. En España/Latinoamérica (salvo Brasil) se puede instalar con el flujo avanzado. Revisar la norma antes de la versión final.
 
 ## Fallos conocidos
-- Ninguno confirmado aún (sin primera compilación).
+- Compilación 2 falló por falta de ETC2/ASTC (corregido en compilación 3).
+- Pendiente comprobar en la siguiente versión que se actualiza encima sin desinstalar (misma firma).
