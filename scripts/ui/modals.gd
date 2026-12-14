@@ -87,8 +87,14 @@ func _open(title: String, k: String, pause: bool = false) -> void:
 	visible = true
 	hud.modal_open = true
 	win.modulate.a = 0.0
+	win.scale = Vector2(0.96, 0.96)
 	var tw := create_tween()
 	tw.tween_property(win, "modulate:a", 1.0, 0.15)
+	tw.parallel().tween_property(win, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_center_pivot.call_deferred()
+
+func _center_pivot() -> void:
+	win.pivot_offset = win.size * 0.5
 
 func close() -> void:
 	visible = false
@@ -100,7 +106,6 @@ func close() -> void:
 func _close_btn(text: String = "Cerrar") -> void:
 	var b := UiKit.button(text, 120)
 	b.pressed.connect(func() -> void:
-		audio.sfx("clic")
 		close())
 	foot.add_child(b)
 
@@ -147,7 +152,6 @@ func _fill_stock() -> void:
 		btn.pressed.connect(func() -> void:
 			runner.sync()
 			sim.set_gather("" if sim.gather_item == r else r)
-			audio.sfx("clic")
 			_fill_stock())
 		gcol.add_child(btn)
 	content.add_child(UiKit.wrap_label("Toca un árbol o un yacimiento en el mapa para recoger de ahí; aquí lo eliges sin moverte.", 12))
@@ -225,7 +229,6 @@ func _fill_book() -> void:
 		var iid: String = id
 		b.pressed.connect(func() -> void:
 			book_item = iid
-			audio.sfx("clic")
 			_fill_book())
 		fl.add_child(b)
 	if book_item == "" or not sim.db.items.has(book_item):
@@ -356,6 +359,11 @@ func _fill_menu() -> void:
 		settings_changed.emit()
 		_fill_menu())
 	content.add_child(hb)
+	content.add_child(_toggle("Vibración al tocar", "vibrate", true))
+	content.add_child(_toggle("Ahorro de batería (30 FPS)", "battery", false))
+	var cb := UiKit.button("Créditos")
+	cb.pressed.connect(func() -> void: open_credits())
+	content.add_child(cb)
 	var nb := UiKit.button("Nueva partida", 0, UiKit.BAD)
 	nb.pressed.connect(func() -> void:
 		_confirm_new())
@@ -364,7 +372,30 @@ func _fill_menu() -> void:
 		var dbtn := UiKit.button("Depuración (solo versión de prueba)", 0, UiKit.WARN)
 		dbtn.pressed.connect(func() -> void: open_debug())
 		content.add_child(dbtn)
-	content.add_child(UiKit.wrap_label("Lumen · versión de prueba" if debug_enabled else "Lumen", 12, UiKit.DIM))
+	var ver := str(ProjectSettings.get_setting("application/config/version", ""))
+	content.add_child(UiKit.wrap_label("Lumen %s%s" % [ver, " · versión de prueba" if debug_enabled else ""], 12, UiKit.DIM))
+
+func _toggle(text: String, key: String, def: bool) -> Button:
+	var b := UiKit.button("%s: %s" % [text, "sí" if bool(settings.get(key, def)) else "no"])
+	b.pressed.connect(func() -> void:
+		settings[key] = not bool(settings.get(key, def))
+		settings_changed.emit()
+		_fill_menu())
+	return b
+
+func open_credits() -> void:
+	_open("Créditos", "credits", true)
+	content.add_child(UiKit.wrap_label("LUMEN", 26, UiKit.NEON, 120.0))
+	content.add_child(UiKit.wrap_label("Un juego de automatización de fábricas.", 15, UiKit.TEXT, 120.0))
+	_section("Diseño, programación, gráficos y sonido")
+	content.add_child(UiKit.wrap_label("Hecho con Claude Code. Gráficos dibujados por código; música y efectos generados por el propio proyecto.", 14, UiKit.TEXT, 120.0))
+	_section("Herramientas y licencias")
+	content.add_child(UiKit.wrap_label("Godot Engine 4.8 (licencia MIT), © Godot Engine contributors.\nTipografía Open Sans, incluida en Godot (licencia OFL).", 14, UiKit.TEXT, 120.0))
+	_section("Gracias por jugar")
+	content.add_child(UiKit.wrap_label("Ilumina el mundo, una fábrica cada vez.", 14, UiKit.DIM, 120.0))
+	var back := UiKit.button("Volver al menú", 140)
+	back.pressed.connect(func() -> void: open_menu())
+	foot.add_child(back)
 
 func _slider(text: String, key: String) -> Control:
 	var row := HBoxContainer.new()
@@ -415,6 +446,21 @@ func open_victory() -> void:
 	content.add_child(UiKit.wrap_label("Has llegado al final de la cadena de producción. Puedes seguir optimizando tu fábrica todo lo que quieras.", 15, UiKit.TEXT))
 	var m := int(sim.play_time / 60.0)
 	content.add_child(UiKit.wrap_label("Tiempo de juego: %d h %d min" % [m / 60, m % 60], 15, UiKit.GOOD))
+	var nb := 0
+	for b in sim.bld_list:
+		if b.type != "base":
+			nb += 1
+	var made := 0
+	for k in sim.produced_total:
+		made += int(sim.produced_total[k])
+	var sent := 0
+	for k in sim.delivered_total:
+		sent += int(sim.delivered_total[k])
+	_section("Tu fábrica")
+	content.add_child(UiKit.wrap_label("Edificios: %s\nCintas: %s casillas\nPiezas fabricadas: %s\nPiezas entregadas a la Base: %s" % [K.fmt_num(nb), K.fmt_num(sim.belt_tiles.size()), K.fmt_num(made), K.fmt_num(sent)], 15, UiKit.TEXT, 120.0))
+	var cb := UiKit.button("Créditos", 120)
+	cb.pressed.connect(func() -> void: open_credits())
+	foot.add_child(cb)
 	_close_btn("Seguir jugando")
 
 func open_debug() -> void:

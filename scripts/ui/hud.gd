@@ -52,6 +52,7 @@ var card_buttons: Dictionary = {}
 var mach_panel: PanelContainer
 var mach_box: VBoxContainer
 var toast: Label
+var saved_label: Label
 var toast_t: float = 0.0
 var banner: PanelContainer
 var banner_title: Label
@@ -270,6 +271,14 @@ func _build() -> void:
 		view.cancel_tool())
 	th.add_child(cancel_btn)
 
+	# --- indicador de guardado automático
+	saved_label = UiKit.label("Partida guardada", 13, UiKit.GOOD)
+	saved_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	saved_label.add_theme_constant_override("outline_size", 5)
+	saved_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	saved_label.visible = false
+	add_child(saved_label)
+
 	# --- aviso flotante, banner de fase y confeti
 	toast = UiKit.label("", 16, Color.WHITE)
 	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -347,7 +356,7 @@ func _top_bottom_y() -> float:
 	return y + 8.0
 
 func _click() -> void:
-	audio.sfx("clic")
+	pass  # el clic suena para todos los botones desde UiKit.on_press
 
 # =====================================================================
 # Bloqueo de entrada del mapa
@@ -673,6 +682,19 @@ func refresh(_force: bool) -> void:
 # =====================================================================
 # Avisos y eventos
 # =====================================================================
+## Aviso discreto tras el guardado automático (no sale si hay otro aviso).
+func show_saved() -> void:
+	if toast_t > 0.0 or saved_label == null:
+		return
+	saved_label.reset_size()
+	saved_label.position = Vector2(12.0, _top_bottom_y())
+	saved_label.visible = true
+	saved_label.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(1.5)
+	tw.tween_property(saved_label, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(func() -> void: saved_label.visible = false)
+
 func _on_message(text: String, kind: String) -> void:
 	toast.text = text
 	var col := Color.WHITE

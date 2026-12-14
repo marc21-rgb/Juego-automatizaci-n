@@ -77,7 +77,13 @@ func _ready() -> void:
 	modals.save_slot.connect(_on_save_slot)
 	modals.load_slot.connect(_on_load_slot)
 	modals.new_game.connect(_on_new_game)
-	modals.settings_changed.connect(func() -> void: SaveManager.save_settings(settings))
+	modals.settings_changed.connect(func() -> void:
+		SaveManager.save_settings(settings)
+		_apply_settings())
+	UiKit.on_press = func() -> void:
+		audio.sfx("clic")
+		vibrate(12)
+	_apply_settings()
 	view.sim_event.connect(_on_sim_event)
 	audio.start_music()
 	if saved_unix > 0.0:
@@ -154,9 +160,21 @@ func _on_new_game() -> void:
 
 func _on_sim_event(e: Dictionary) -> void:
 	if str(e["t"]) == "victory":
+		vibrate(120)
 		modals.open_victory()
 	elif str(e["t"]) == "phase_unlocked":
+		vibrate(80)
 		save_now()
+	elif str(e["t"]) == "objective":
+		vibrate(40)
+
+func _apply_settings() -> void:
+	Engine.max_fps = 30 if bool(settings.get("battery", false)) else 0
+
+## Vibración corta (solo en el móvil y si está activada en el menú).
+func vibrate(ms: int) -> void:
+	if OS.has_feature("android") and bool(settings.get("vibrate", true)):
+		Input.vibrate_handheld(ms)
 
 # =====================================================================
 # Puesta al día tras estar fuera
@@ -217,7 +235,8 @@ func _process(delta: float) -> void:
 	autosave_t += delta
 	if autosave_t >= AUTOSAVE_S:
 		autosave_t = 0.0
-		save_now()
+		if save_now():
+			hud.show_saved()
 
 func _notification(what: int) -> void:
 	match what:

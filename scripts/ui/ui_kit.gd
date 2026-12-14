@@ -61,11 +61,23 @@ static func wrap_label(text: String, size: int = 14, color: Color = DIM, width: 
 		l.custom_minimum_size.x = width
 	return l
 
+## Se llama al pulsar cualquier botón (sonido y vibración; lo pone main.gd).
+static var on_press := Callable()
+
 static func button(text: String, min_w: float = 0.0, accent: Color = Color(0, 0, 0, 0)) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(maxf(min_w, MIN_BTN), MIN_BTN)
 	b.focus_mode = Control.FOCUS_NONE
+	b.button_down.connect(func() -> void:
+		if b.disabled:
+			return
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.05)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if on_press.is_valid():
+			on_press.call())
 	if accent.a > 0.0:
 		b.add_theme_stylebox_override("normal", box(Color(accent.r * 0.25, accent.g * 0.25, accent.b * 0.25, 0.95), accent, 8, 2, 10))
 		b.add_theme_stylebox_override("hover", box(Color(accent.r * 0.35, accent.g * 0.35, accent.b * 0.35, 0.95), accent, 8, 2, 10))

@@ -6,7 +6,7 @@ extends SceneTree
 const OUT := "res://shots/lay"
 # [ancho px, alto px, factor de escala de interfaz (dpi/160 en Android)]
 const SIZES := [[1080, 2400, 2.6], [2400, 1080, 2.6], [720, 1280, 2.0], [1280, 720, 2.0], [800, 1280, 1.6], [1600, 2560, 2.0], [540, 960, 1.5]]
-const STATES := ["normal", "construir", "almacen", "recetas", "menu", "cartel"]
+const STATES := ["normal", "construir", "almacen", "recetas", "menu", "cartel", "creditos", "victoria"]
 
 var main: Control
 var sim: Sim
@@ -41,6 +41,8 @@ func _set_state(name: String) -> void:
 		"almacen": modals.open_stock()
 		"recetas": modals.open_book()
 		"menu": modals.open_menu()
+		"creditos": modals.open_credits()
+		"victoria": modals.open_victory()
 		"cartel": hud._celebrate({"phase": 3, "buildings": ["steel_foundry", "coal_generator"], "recipes": [main.db.recipe_of_item("steel_ingot")]})
 
 func _check(label: String) -> void:

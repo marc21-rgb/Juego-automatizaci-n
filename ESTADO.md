@@ -74,3 +74,12 @@ Lista de `MEJORAS.md`:
 6. Versión final sin menú de depuración: el flujo genera dos APK (prueba y final).
 
 APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comprobado en su `data/build.json`; `-prueba` con él). 26,5 MB.
+
+## Objetivos que comprueban de verdad y pulido final (14-dic-2026, tras probarlo el usuario)
+- Problema que contó el usuario: se podía pasar un paso haciéndolo mal (p. ej. una Fundidora suelta) y el juego no se daba cuenta.
+- Ahora los objetivos de «Construye…» solo cuentan las máquinas de producción y extracción que ya han fabricado algo (`Bld.made`, se guarda en la partida). Generadores y logística cuentan al colocarlos (el objetivo siguiente pide encenderlos).
+- `Sim.objective_problem()` explica en el panel del objetivo, en rojo, qué falla: sin receta, no le llega material, salida atascada, sin energía o sin combustible, nada fabrica la pieza pedida, o se fabrica pero no llega a la Base (tras 25 s sin avanzar).
+- Las máquinas sin receta y los extractores fuera de yacimiento cuentan ya como atascos. Cuando aparece un atasco nuevo sale un aviso (como mucho uno cada 30 s) que manda tocar «Atascos».
+- Pulido: icono de Android (normal y adaptativo) y pantalla de arranque propios (`tools/make_icon.py`); vibración corta al pulsar, al cumplir un objetivo y al pasar de fase, desactivable; opción de ahorro de batería (30 FPS); aviso discreto «Partida guardada»; todos los botones con clic y animación al pulsar; ventanas con animación al abrir; pantalla de créditos; victoria con estadísticas de la fábrica; versión visible en el menú.
+- Tests nuevos: objetivo de construir con máquina suelta frente a cadena bien hecha, explicación de «ninguna máquina fabrica…», máquina sin receta en Atascos. Pantallas de créditos y victoria añadidas a la comprobación de adaptación.
+- Pendiente de decidir con el usuario (más grande): pantalla de título con «Continuar / Nueva partida», fundido al cargar partida y tipografía propia para títulos.
