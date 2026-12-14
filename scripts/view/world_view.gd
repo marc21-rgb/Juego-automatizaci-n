@@ -180,6 +180,8 @@ func _build_layers() -> void:
 	items_mm.material = item_mat
 	items_mm.z_index = 10
 	add_child(items_mm)
+	# sin recorte por visibilidad: el rectángulo del MultiMesh se calcularía con datos viejos
+	RenderingServer.canvas_item_set_custom_rect(items_mm.get_canvas_item(), true, Rect2(-40000, -40000, 80000, 80000))
 	# brillos de máquinas
 	var gm := MultiMesh.new()
 	gm.transform_format = MultiMesh.TRANSFORM_2D
@@ -199,6 +201,7 @@ func _build_layers() -> void:
 	glow_mm.material = gmat
 	glow_mm.z_index = 50
 	add_child(glow_mm)
+	RenderingServer.canvas_item_set_custom_rect(glow_mm.get_canvas_item(), true, Rect2(-40000, -40000, 80000, 80000))
 	overlay = _dn(70, _draw_overlay)
 	# luz
 	light_img = Image.create(K.N, K.N, false, Image.FORMAT_RGBA8)

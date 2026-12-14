@@ -36,6 +36,7 @@ func setup(p_sim: Sim, p_runner: SimRunner, p_view: WorldView, p_audio: Audio, p
 	hud = p_hud
 	settings = p_settings
 	debug_enabled = p_debug
+	theme = UiKit.make_theme()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false

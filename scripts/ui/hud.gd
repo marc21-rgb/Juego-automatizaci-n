@@ -299,6 +299,7 @@ func _build() -> void:
 	g.offsets = PackedFloat32Array([0.0, 0.33, 0.66, 1.0])
 	confetti.color_initial_ramp = g
 	add_child(confetti)
+	move_child(confetti, 1)
 	speed_label = UiKit.label("", 13, UiKit.WARN)
 	speed_label.position = Vector2(8, 300)
 	add_child(speed_label)
@@ -666,9 +667,11 @@ func _celebrate(e: Dictionary) -> void:
 	banner_title.text = "¡Fase %d desbloqueada!" % (int(e["phase"]) + 1)
 	banner_body.text = "\n".join(body) if body.size() > 0 else "Sigue ampliando la fábrica."
 	banner.visible = true
-	banner.reset_size()
-	banner.position = Vector2((size.x - banner.size.x) * 0.5, size.y * 0.28)
 	banner.modulate.a = 0.0
+	banner.reset_size()
+	await get_tree().process_frame
+	banner.reset_size()
+	banner.position = Vector2((size.x - banner.size.x) * 0.5, size.y * 0.25)
 	banner.scale = Vector2(0.7, 0.7)
 	banner.pivot_offset = banner.size * 0.5
 	var tw := create_tween()
@@ -677,7 +680,7 @@ func _celebrate(e: Dictionary) -> void:
 	tw.tween_interval(3.5)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(func() -> void: banner.visible = false)
-	confetti.position = Vector2(size.x * 0.5, size.y * 0.2)
+	confetti.position = Vector2(size.x * 0.5, size.y * 0.12)
 	confetti.restart()
 	confetti.emitting = true
 

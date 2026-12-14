@@ -79,8 +79,8 @@ float shape(int id, vec2 p) {
 void fragment() {
 	vec2 p = (UV - 0.5) * 2.2;
 	float d = shape(int(vshape + 0.5), p);
-	float a = smoothstep(0.1, -0.08, d);
-	float halo = smoothstep(0.7, 0.0, d) * 0.28;
+	float a = 1.0 - smoothstep(-0.08, 0.1, d);
+	float halo = (1.0 - smoothstep(0.0, 0.7, d)) * 0.28;
 	vec3 rgb = mix(vcol.rgb, vec3(1.0), 0.45 * smoothstep(-0.3, 0.0, d));
 	COLOR = vec4(rgb, clamp(a + halo, 0.0, 1.0));
 }
@@ -101,7 +101,7 @@ void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float d = length(p);
 	float pulse = 0.65 + 0.35 * sin(TIME * 3.0 + vph);
-	float a = smoothstep(1.0, 0.0, d);
+	float a = 1.0 - smoothstep(0.0, 1.0, d);
 	COLOR = vec4(vcol.rgb, a * a * vcol.a * pulse);
 }
 """
