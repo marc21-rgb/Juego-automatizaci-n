@@ -216,13 +216,11 @@ func test_recipes_obtainable_chain_in_play():
 
 ## Un "jugador automático" completa la línea mínima de la fase 0: minero -> fundidora -> constructor -> cinta -> Base.
 func test_bot_delivers_plate_to_base_by_belt():
-	var s := Sim.new(DB.new(), 12345)
-	s.new_game()
-	s.phase = 0
-	TH.fueled_burner(s, 92, 92)
+	var s0 := Sim.new(DB.new(), 12345)
+	s0.new_game()
 	var done := false
-	for ni in range(s.nodes.size()):
-		var node: Dictionary = s.nodes[ni]
+	for ni in range(s0.nodes.size()):
+		var node: Dictionary = s0.nodes[ni]
 		if node["res"] != "iron_ore" or node["miner"] != -1:
 			continue
 		var sim := Sim.new(DB.new(), 12345)
@@ -230,7 +228,15 @@ func test_bot_delivers_plate_to_base_by_belt():
 		sim.phase = 7
 		for id in sim.db.item_ids:
 			sim.stock[id] = 9999
-		TH.fueled_burner(sim, int(node["x"]) - 2, int(node["y"]) - 2)
+		var bu := {"ok": false}
+		for off in [Vector2i(-2, -2), Vector2i(-2, 3), Vector2i(0, 3), Vector2i(0, -2), Vector2i(2, -2)]:
+			bu = sim.place("burner", int(node["x"]) + off.x, int(node["y"]) + off.y)
+			if bu["ok"]:
+				break
+		if not bu["ok"]:
+			continue
+		var burner: Bld = sim.blds[bu["id"]]
+		burner.in_buf["wood"] = 40
 		var m := sim.place("miner_mk1", int(node["x"]), int(node["y"]))
 		if not m["ok"]:
 			continue
