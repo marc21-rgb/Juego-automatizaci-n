@@ -54,6 +54,20 @@ static func label(text: String, size: int = 15, color: Color = TEXT) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return l
 
+## Letra de títulos (Kenney Future, CC0). Se carga una vez.
+static var _title_font: Font = null
+
+static func title_font() -> Font:
+	if _title_font == null:
+		_title_font = load("res://assets/fonts/kenney_future.ttf")
+	return _title_font
+
+## Etiqueta con la letra de títulos.
+static func title(text: String, size: int = 20, color: Color = NEON) -> Label:
+	var l := label(text, size, color)
+	l.add_theme_font_override("font", title_font())
+	return l
+
 static func wrap_label(text: String, size: int = 14, color: Color = DIM, width: float = 0.0) -> Label:
 	var l := label(text, size, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

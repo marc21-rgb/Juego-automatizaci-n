@@ -6,7 +6,7 @@ extends SceneTree
 const OUT := "res://shots/lay"
 # [ancho px, alto px, factor de escala de interfaz (dpi/160 en Android)]
 const SIZES := [[1080, 2400, 2.6], [2400, 1080, 2.6], [720, 1280, 2.0], [1280, 720, 2.0], [800, 1280, 1.6], [1600, 2560, 2.0], [540, 960, 1.5]]
-const STATES := ["normal", "construir", "almacen", "recetas", "menu", "cartel", "creditos", "victoria"]
+const STATES := ["normal", "construir", "almacen", "recetas", "menu", "cartel", "creditos", "victoria", "titulo"]
 
 var main: Control
 var sim: Sim
@@ -19,6 +19,7 @@ var pending_shot: String = ""
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	Engine.set_meta("skip_title", true)
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	main = packed.instantiate()
 	root.add_child(main)
@@ -32,6 +33,10 @@ func _apply_size() -> void:
 func _set_state(name: String) -> void:
 	var hud = main.hud
 	var modals = main.modals
+	if is_instance_valid(main.title):
+		main.title.queue_free()
+		main._leave_title()
+		main.runner.paused = true
 	modals.close()
 	hud.banner.visible = false
 	if hud.build_menu.visible:
@@ -43,12 +48,15 @@ func _set_state(name: String) -> void:
 		"menu": modals.open_menu()
 		"creditos": modals.open_credits()
 		"victoria": modals.open_victory()
+		"titulo": main._show_title(true)
 		"cartel": hud._celebrate({"phase": 3, "buildings": ["steel_foundry", "coal_generator"], "recipes": [main.db.recipe_of_item("steel_ingot")]})
 
 func _check(label: String) -> void:
 	var vr := Rect2(Vector2.ZERO, main.size)
 	var bad := 0
 	var stack: Array = [main.hud, main.modals]
+	if is_instance_valid(main.title):
+		stack.append(main.title)
 	var rects: Dictionary = {}
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()

@@ -24,6 +24,7 @@ func _initialize() -> void:
 	Engine.set_meta("ui_scale", 2.6)
 	DisplayServer.window_set_size(Vector2i(1080, 2400))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	Engine.set_meta("skip_title", true)
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	main = packed.instantiate()
 	root.add_child(main)
@@ -160,7 +161,16 @@ func _process(_delta: float) -> bool:
 		78:
 			main.hud._celebrate({"phase": 3, "buildings": ["steel_foundry", "coal_generator"], "recipes": [sim.db.recipe_of_item("steel_ingot"), sim.db.recipe_of_item("steel_beam")]})
 		88: last_shot = "06_cartel_fase"
-		96: _focus(Vector2i(92, 96), 1.1)
+		89:
+			main.hud.banner.visible = false
+			main._show_title(true)
+		93: main.title.box.modulate.a = 1.0
+		95: last_shot = "07_titulo"
+		96:
+			main.title.queue_free()
+			main._leave_title()
+			main.runner.paused = true
+		97: _focus(Vector2i(92, 96), 1.1)
 	if f >= ANIM_START and f < ANIM_START + ANIM_FRAMES:
 		last_shot = "anim/f%03d" % seq
 		seq += 1

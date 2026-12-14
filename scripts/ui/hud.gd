@@ -122,7 +122,7 @@ func _build() -> void:
 	obj_panel.add_child(ov)
 	var head := HBoxContainer.new()
 	ov.add_child(head)
-	phase_label = UiKit.label("", 13, UiKit.NEON)
+	phase_label = UiKit.title("", 13, UiKit.NEON)
 	phase_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(phase_label)
 	power_label = UiKit.label("", 13)
@@ -295,8 +295,9 @@ func _build() -> void:
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 4)
 	banner.add_child(bv)
-	banner_title = UiKit.label("", 26, Color(1, 0.9, 0.4))
+	banner_title = UiKit.title("", 24, Color(1, 0.9, 0.4))
 	banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bv.add_child(banner_title)
 	banner_body = UiKit.wrap_label("", 15, UiKit.TEXT, 380)
 	banner_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

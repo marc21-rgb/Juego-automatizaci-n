@@ -84,3 +84,9 @@ APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comproba
 - Tests nuevos: objetivo de construir con máquina suelta frente a cadena bien hecha, explicación de «ninguna máquina fabrica…», máquina sin receta en Atascos. Pantallas de créditos y victoria añadidas a la comprobación de adaptación.
 - Pendiente de decidir con el usuario (más grande): pantalla de título con «Continuar / Nueva partida», fundido al cargar partida y tipografía propia para títulos.
 - Resultado (APK v1.0.0-build47): 46/46 tests, partida automática VICTORIA (0 errores), adaptación 0 problemas (ahora 8 pantallas × 7 tamaños). Comprobado dentro del APK final: icono nuevo (normal y adaptativo), permiso de vibración, sin menú de depuración. Sin probar en móvil: vibración, ahorro de batería, aspecto real del icono en el lanzador.
+
+## Pantalla de título, fundidos y letra de títulos (14-dic-2026, pedido por el usuario)
+- `scripts/ui/title_screen.gd`: al abrir el juego, el mundo de fondo oscurecido con la cámara a la deriva; logo que late, «LUMEN» con la letra de títulos, «Continuar» (con fase y tiempo jugado), «Nueva partida» (pide tocar dos veces si hay partida), «Créditos» y versión. La simulación está en pausa y la puesta al día por tiempo fuera se hace al pulsar «Continuar». El botón Atrás de Android en el título guarda y sale. En pantallas bajas se quita el logo y se encoge el título.
+- Fundido a oscuro al cargar una partida y al empezar una nueva (`main.fade_do`); la interfaz aparece con fundido al salir del título; las ventanas ya se abrían con fundido y ahora con un pequeño rebote.
+- Letra de títulos «Kenney Future» (CC0, anotada en CREDITS.md): fase actual, cartel de fase, títulos de ventanas, título y créditos. El texto normal sigue con Open Sans.
+- Herramientas: `skip_title` en smoke, diseño y adaptación; la pantalla de título se comprueba en la prueba de adaptación (estado «titulo») y sale en las capturas de diseño (`07_titulo`).

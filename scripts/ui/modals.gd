@@ -54,7 +54,8 @@ func setup(p_sim: Sim, p_runner: SimRunner, p_view: WorldView, p_audio: Audio, p
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 6)
 	win.add_child(v)
-	title_label = UiKit.label("", 20, UiKit.NEON)
+	title_label = UiKit.title("", 18, UiKit.NEON)
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(title_label)
 	scroll = ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -383,18 +384,22 @@ func _toggle(text: String, key: String, def: bool) -> Button:
 		_fill_menu())
 	return b
 
-func open_credits() -> void:
+func open_credits(to_menu: bool = true) -> void:
 	_open("Créditos", "credits", true)
-	content.add_child(UiKit.wrap_label("LUMEN", 26, UiKit.NEON, 120.0))
+	content.add_child(UiKit.title("LUMEN", 30, UiKit.NEON))
 	content.add_child(UiKit.wrap_label("Un juego de automatización de fábricas.", 15, UiKit.TEXT, 120.0))
 	_section("Diseño, programación, gráficos y sonido")
 	content.add_child(UiKit.wrap_label("Hecho con Claude Code. Gráficos dibujados por código; música y efectos generados por el propio proyecto.", 14, UiKit.TEXT, 120.0))
 	_section("Herramientas y licencias")
-	content.add_child(UiKit.wrap_label("Godot Engine 4.8 (licencia MIT), © Godot Engine contributors.\nTipografía Open Sans, incluida en Godot (licencia OFL).", 14, UiKit.TEXT, 120.0))
+	content.add_child(UiKit.wrap_label("Godot Engine 4.8 (licencia MIT), © Godot Engine contributors.\nTipografía Open Sans, incluida en Godot (licencia OFL).\nLetra de títulos: Kenney Future, de Kenney (www.kenney.nl), dominio público CC0.", 14, UiKit.TEXT, 120.0))
 	_section("Gracias por jugar")
 	content.add_child(UiKit.wrap_label("Ilumina el mundo, una fábrica cada vez.", 14, UiKit.DIM, 120.0))
-	var back := UiKit.button("Volver al menú", 140)
-	back.pressed.connect(func() -> void: open_menu())
+	var back := UiKit.button("Volver al menú" if to_menu else "Volver", 140)
+	back.pressed.connect(func() -> void:
+		if to_menu:
+			open_menu()
+		else:
+			close())
 	foot.add_child(back)
 
 func _slider(text: String, key: String) -> Control:

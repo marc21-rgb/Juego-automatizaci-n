@@ -21,6 +21,9 @@ var catch_left: int = 0
 var catch_before: Dictionary = {}
 var catch_label: Label
 var catch_total: int = 0
+var title: TitleScreen
+var fader: ColorRect
+var pending_away: float = 0.0
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -75,8 +78,8 @@ func _ready() -> void:
 	hud.request_jam_focus.connect(func() -> void: hud.focus_next_jam())
 	hud.request_upgrade.connect(func() -> void: modals.open_upgrade())
 	modals.save_slot.connect(_on_save_slot)
-	modals.load_slot.connect(_on_load_slot)
-	modals.new_game.connect(_on_new_game)
+	modals.load_slot.connect(func(s: int) -> void: fade_do(func() -> void: _on_load_slot(s)))
+	modals.new_game.connect(func() -> void: fade_do(_on_new_game))
 	modals.settings_changed.connect(func() -> void:
 		SaveManager.save_settings(settings)
 		_apply_settings())
@@ -86,10 +89,70 @@ func _ready() -> void:
 	_apply_settings()
 	view.sim_event.connect(_on_sim_event)
 	audio.start_music()
+	fader = ColorRect.new()
+	fader.color = Color(0.01, 0.02, 0.05, 1.0)
+	fader.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fader.modulate.a = 0.0
+	fader.z_index = 500
+	add_child(fader)
 	if saved_unix > 0.0:
-		var away := Time.get_unix_time_from_system() - saved_unix
-		if away > CATCHUP_MIN_S:
-			_start_catchup(away)
+		pending_away = Time.get_unix_time_from_system() - saved_unix
+	if Engine.has_meta("skip_title"):
+		_leave_title()
+	else:
+		_show_title(not loaded.is_empty())
+
+# =====================================================================
+# Pantalla de título y fundidos
+# =====================================================================
+func _show_title(has_save: bool) -> void:
+	runner.paused = true
+	hud.visible = false
+	title = TitleScreen.new()
+	title.z_index = 350
+	add_child(title)
+	var txt := ""
+	if has_save:
+		var m := int(sim.play_time / 60.0)
+		txt = "Fase %d · %d h %d min jugados" % [sim.phase + 1, m / 60, m % 60]
+	title.setup(view, has_save, txt)
+	title.continue_pressed.connect(func() -> void:
+		title.dismiss()
+		_leave_title())
+	title.new_pressed.connect(func() -> void:
+		fade_do(func() -> void:
+			if title != null:
+				view.cam = title._cam0
+				title.queue_free()
+			_on_new_game()
+			_leave_title()))
+	title.credits_pressed.connect(func() -> void:
+		title.visible = false
+		modals.open_credits(false))
+	modals.closed.connect(func() -> void:
+		if is_instance_valid(title) and not title.closing:
+			title.visible = true)
+
+func _leave_title() -> void:
+	title = null
+	hud.visible = true
+	hud.modulate.a = 0.0
+	create_tween().tween_property(hud, "modulate:a", 1.0, 0.4)
+	runner.paused = false
+	if pending_away > CATCHUP_MIN_S:
+		_start_catchup(pending_away)
+	pending_away = 0.0
+
+## Fundido a oscuro, hace el cambio y vuelve a aclarar.
+func fade_do(fn: Callable) -> void:
+	fader.mouse_filter = Control.MOUSE_FILTER_STOP
+	var tw := create_tween()
+	tw.tween_property(fader, "modulate:a", 1.0, 0.25)
+	tw.tween_callback(fn)
+	tw.tween_interval(0.1)
+	tw.tween_property(fader, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func() -> void: fader.mouse_filter = Control.MOUSE_FILTER_IGNORE)
 
 func _set_scale() -> void:
 	var f := 1.0
@@ -252,9 +315,15 @@ func _notification(what: int) -> void:
 			if runner != null and paused_at > 0.0:
 				var away := Time.get_unix_time_from_system() - paused_at
 				paused_at = 0.0
-				if away > CATCHUP_MIN_S:
+				if is_instance_valid(title):
+					pending_away += away
+				elif away > CATCHUP_MIN_S:
 					_start_catchup(away)
 		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if is_instance_valid(title) and title.visible and not title.closing:
+				save_now()
+				get_tree().quit()
+				return
 			if modals != null:
 				if modals.visible and modals.kind != "upgrade":
 					modals.close()

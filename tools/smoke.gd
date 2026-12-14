@@ -27,6 +27,7 @@ func _initialize() -> void:
 	_scenario()
 	_measure()
 	sim.render_enabled = false
+	Engine.set_meta("skip_title", true)
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	main = packed.instantiate()
 	root.add_child(main)
