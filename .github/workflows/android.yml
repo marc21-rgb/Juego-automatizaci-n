@@ -79,6 +79,19 @@ jobs:
             echo "sin tools/smoke.gd todavía"
           fi
 
+      - name: Comprobación de adaptación a distintos móviles
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null 2>&1 || true
+          mkdir -p shots/lay
+          xvfb-run -a -s "-screen 0 2600x2600x24" godot --rendering-driver opengl3 --path . -s res://tools/layout_check.gd 2>&1 | tee layout.log | grep -E "LAYOUT|SCRIPT|ERROR" | head -80 || true
+          python3 - <<'PY' || true
+          from PIL import Image
+          import glob
+          for f in glob.glob("shots/lay/*.png"):
+              im = Image.open(f); im.thumbnail((400, 400)); im.save(f.replace("shots/lay/", "shots/lay_"))
+          PY
+
       - name: Escena de muestra del diseño (vertical 1080x2400)
         run: |
           exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
@@ -112,6 +125,10 @@ jobs:
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "ERROR|SCRIPT ERROR|Parse Error|WARNING" | sort | uniq -c | sort -rn | head -40
             echo '```'
+            echo '## Adaptación a distintos móviles'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' layout.log 2>/dev/null | grep -E "LAYOUT|SCRIPT ERROR|Parse Error" | head -80
+            echo '```'
             echo '## Escena de muestra de diseño'
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' design.log 2>/dev/null | grep -E "DISENO|SCRIPT ERROR|Parse Error|ERROR" | head -40
@@ -126,7 +143,7 @@ jobs:
             echo '```'
           } > report.md
           ASSETS=""
-          for f in gut.log smoke.log design.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
+          for f in gut.log smoke.log design.log layout.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
           gh release delete ci-informe --cleanup-tag -y >/dev/null 2>&1 || true
           gh release create ci-informe $ASSETS --title "Informe CI (ejecución ${GITHUB_RUN_NUMBER})" --notes-file report.md --prerelease --target "$GITHUB_SHA" || true
 
