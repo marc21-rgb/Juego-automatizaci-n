@@ -79,6 +79,21 @@ jobs:
             echo "sin tools/smoke.gd todavía"
           fi
 
+      - name: Escena de muestra del diseño (vertical 1080x2400)
+        run: |
+          exec > >(tee -a "$GITHUB_WORKSPACE/ci.log") 2>&1
+          if [ -f tools/design_sample.gd ]; then
+            sudo apt-get install -y -qq xvfb ffmpeg libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null 2>&1 || true
+            mkdir -p shots/dis
+            xvfb-run -a -s "-screen 0 1080x2400x24" godot --rendering-driver opengl3 --path . -s res://tools/design_sample.gd 2>&1 | tee design.log | grep -E "DISENO|ERROR|SCRIPT" | head -60 || true
+            if ls shots/dis/anim/f*.png >/dev/null 2>&1; then
+              ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "scale=540:-2" -c:v libx264 -pix_fmt yuv420p shots/dis_muestra.mp4 || true
+              ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "scale=300:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse" shots/dis_muestra.gif || true
+              ffmpeg -y -loglevel error -framerate 20 -i shots/dis/anim/f%03d.png -vf "select='not(mod(n,10))',scale=270:-1,tile=8x1" -frames:v 1 shots/dis_hoja_contacto.png || true
+            fi
+            for f in shots/dis/*.png; do [ -f "$f" ] && mv "$f" "shots/dis_$(basename "$f")"; done
+          fi
+
       - name: Publicar informe en Releases
         if: always()
         env:
@@ -97,6 +112,10 @@ jobs:
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "ERROR|SCRIPT ERROR|Parse Error|WARNING" | sort | uniq -c | sort -rn | head -40
             echo '```'
+            echo '## Escena de muestra de diseño'
+            echo '```'
+            sed -e 's/\x1b\[[0-9;]*m//g' design.log 2>/dev/null | grep -E "DISENO|SCRIPT ERROR|Parse Error|ERROR" | head -40
+            echo '```'
             echo '## Registro del humo y del rendimiento'
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "SMOKE" | head -60
@@ -107,7 +126,7 @@ jobs:
             echo '```'
           } > report.md
           ASSETS=""
-          for f in gut.log smoke.log shots/*.png; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
+          for f in gut.log smoke.log design.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
           gh release delete ci-informe --cleanup-tag -y >/dev/null 2>&1 || true
           gh release create ci-informe $ASSETS --title "Informe CI (ejecución ${GITHUB_RUN_NUMBER})" --notes-file report.md --prerelease --target "$GITHUB_SHA" || true
 
