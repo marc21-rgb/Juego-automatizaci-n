@@ -213,3 +213,48 @@ func test_recipes_obtainable_chain_in_play():
 	assert_true(st["ok"], str(st["msg"]))
 	TH.run(s, 1800)
 	assert_gt(TH.storage_count(s, "plate"), 10)
+
+## Un "jugador automático" completa la línea mínima de la fase 0: minero -> fundidora -> constructor -> cinta -> Base.
+func test_bot_delivers_plate_to_base_by_belt():
+	var s := Sim.new(DB.new(), 12345)
+	s.new_game()
+	s.phase = 0
+	TH.fueled_burner(s, 92, 92)
+	var done := false
+	for ni in range(s.nodes.size()):
+		var node: Dictionary = s.nodes[ni]
+		if node["res"] != "iron_ore" or node["miner"] != -1:
+			continue
+		var sim := Sim.new(DB.new(), 12345)
+		sim.new_game()
+		sim.phase = 7
+		for id in sim.db.item_ids:
+			sim.stock[id] = 9999
+		TH.fueled_burner(sim, int(node["x"]) - 2, int(node["y"]) - 2)
+		var m := sim.place("miner_mk1", int(node["x"]), int(node["y"]))
+		if not m["ok"]:
+			continue
+		var mb: Bld = sim.blds[m["id"]]
+		var sm := sim.place("smelter", mb.x + 2, mb.y)
+		if not sm["ok"]:
+			continue
+		var co := sim.place("constructor", mb.x + 4, mb.y)
+		if not co["ok"]:
+			continue
+		var cb: Bld = sim.blds[co["id"]]
+		var base: Bld = sim.blds[sim.base_id]
+		var start := Vector2i(cb.x + 2, cb.y)
+		var goal := Vector2i(base.x - 1, base.y + 1)
+		var path := TH.find_path(sim, start, goal)
+		if path.is_empty():
+			continue
+		var r := sim.place_belt_path(path, 1, 0)
+		if not r["ok"]:
+			continue
+		sim.phase = 0
+		TH.run(sim, 3000)
+		assert_gt(int(sim.delivered_total.get("plate", 0)), 5, "la línea completa entrega placas a la Base")
+		done = true
+		break
+	if not done:
+		pending("ningún yacimiento de hierro permite esta disposición con la semilla de prueba")

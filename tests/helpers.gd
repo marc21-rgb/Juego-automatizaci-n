@@ -63,3 +63,29 @@ static func free_area(s: Sim, w: int, h: int, x0: int = 20, y0: int = 20) -> Vec
 			if ok:
 				return Vector2i(x, y)
 	return Vector2i(-1, -1)
+
+## Camino más corto de casillas libres entre dos casillas (BFS, 4 vecinos). Devuelve [] si no hay.
+static func find_path(s: Sim, from: Vector2i, to: Vector2i) -> Array:
+	var prev := {}
+	var q: Array = [from]
+	prev[from] = from
+	var qi := 0
+	while qi < q.size():
+		var c: Vector2i = q[qi]
+		qi += 1
+		if c == to:
+			var path := [c]
+			while c != from:
+				c = prev[c]
+				path.push_front(c)
+			return path
+		for d in range(4):
+			var n := Vector2i(c.x + int(K.DX[d]), c.y + int(K.DY[d]))
+			if n.x < 1 or n.y < 1 or n.x >= K.N - 1 or n.y >= K.N - 1 or prev.has(n):
+				continue
+			var t := n.y * K.N + n.x
+			if s.occ[t] != 0 or s.node_idx[t] != 0 or s.forest[t] == 1 or s.b_kind[t] != 0:
+				continue
+			prev[n] = c
+			q.append(n)
+	return []
