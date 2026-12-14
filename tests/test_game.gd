@@ -254,6 +254,7 @@ func test_bot_delivers_plate_to_base_by_belt():
 		var path := TH.find_path(sim, start, goal)
 		if path.is_empty():
 			continue
+		path.append(Vector2i(base.x, base.y + 1))   # como al arrastrar el dedo hasta tocar la Base: la última cinta mira hacia ella
 		var r := sim.place_belt_path(path, 1, 0)
 		if not r["ok"]:
 			continue

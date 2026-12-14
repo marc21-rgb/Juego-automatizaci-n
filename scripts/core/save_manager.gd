@@ -36,10 +36,13 @@ static func read(slot: int) -> Dictionary:
 	var f := FileAccess.open(path_of(slot), FileAccess.READ)
 	if f == null:
 		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
+	return _parse(f.get_as_text())
+
+static func _parse(text: String) -> Dictionary:
+	var j := JSON.new()
+	if j.parse(text) != OK or typeof(j.data) != TYPE_DICTIONARY:
 		return {}
-	return parsed
+	return j.data
 
 ## Resumen de una ranura para mostrar en el menú.
 static func describe(slot: int) -> String:
@@ -70,10 +73,9 @@ static func load_settings() -> Dictionary:
 	if FileAccess.file_exists(settings_path()):
 		var f := FileAccess.open(settings_path(), FileAccess.READ)
 		if f != null:
-			var p: Variant = JSON.parse_string(f.get_as_text())
-			if typeof(p) == TYPE_DICTIONARY:
-				for k in p:
-					d[k] = p[k]
+			var p := _parse(f.get_as_text())
+			for k in p:
+				d[k] = p[k]
 	return d
 
 static func save_settings(d: Dictionary) -> void:
