@@ -2,7 +2,7 @@ class_name UiKit
 extends RefCounted
 ## Estilo común de la interfaz (neón oscuro). Todo se construye en código; los botones miden al menos 48 dp.
 
-const BG := Color(0.03, 0.055, 0.11, 0.93)
+const BG := Color(0.03, 0.055, 0.11, 0.985)
 const BG_SOLID := Color(0.03, 0.055, 0.11, 1.0)
 const NEON := Color(0.24, 0.88, 1.0)
 const GOOD := Color(0.35, 1.0, 0.62)
@@ -30,7 +30,7 @@ static func make_theme() -> Theme:
 	th.set_stylebox("normal", "Button", box(Color(0.06, 0.12, 0.2, 0.95), Color(NEON.r, NEON.g, NEON.b, 0.55), 8, 1, 10))
 	th.set_stylebox("hover", "Button", box(Color(0.08, 0.17, 0.27, 0.95), NEON, 8, 1, 10))
 	th.set_stylebox("pressed", "Button", box(Color(0.1, 0.3, 0.4, 1.0), NEON, 8, 2, 10))
-	th.set_stylebox("disabled", "Button", box(Color(0.05, 0.07, 0.1, 0.8), Color(0.3, 0.35, 0.4, 0.5), 8, 1, 10))
+	th.set_stylebox("disabled", "Button", box(Color(0.05, 0.07, 0.1, 0.97), Color(0.3, 0.35, 0.4, 0.5), 8, 1, 10))
 	th.set_stylebox("focus", "Button", StyleBoxEmpty.new())
 	th.set_color("font_color", "Button", TEXT)
 	th.set_color("font_hover_color", "Button", Color.WHITE)
