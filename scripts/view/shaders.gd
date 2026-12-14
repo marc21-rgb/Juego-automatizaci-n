@@ -253,7 +253,8 @@ vec2 to_ground(vec2 p, float z) {
 	return mix(p * 0.5, iso, iso_amt);
 }
 void fragment() {
-	vec2 p = (UV - 0.5) * 2.6;
+	// en 2D la malla del cuadrado tiene la V hacia arriba: se invierte para que y crezca hacia abajo
+	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * 2.6;
 	int id = int(vshape + 0.5);
 	const int N = 12;
 	const float ZMAX = 0.62;
