@@ -1,0 +1,562 @@
+{
+  "_nota": "Objetivos cortos (3-10 min) en orden dentro de cada fase. Tipos: gather, build, power, belts, deliver, produce, stock. Los premios van al almacén de la Base.",
+  "objectives": [
+    {
+      "id": "p0_wood",
+      "phase": 0,
+      "text": "Recoge 8 de madera",
+      "hint": "Toca un árbol verde: se recoge solo, 10 por minuto.",
+      "type": "gather",
+      "params": {
+        "res": "wood",
+        "n": 8
+      },
+      "reward": {
+        "plate": 5
+      }
+    },
+    {
+      "id": "p0_burner",
+      "phase": 0,
+      "text": "Construye un Quemador",
+      "hint": "Menú inferior > Energía. Toca el mapa, confirma con OK.",
+      "type": "build",
+      "params": {
+        "type": "burner",
+        "n": 1
+      },
+      "reward": {
+        "plate": 5
+      }
+    },
+    {
+      "id": "p0_power",
+      "phase": 0,
+      "text": "Enciende 20 MW",
+      "hint": "Toca el Quemador y pulsa «Añadir madera».",
+      "type": "power",
+      "params": {
+        "mw": 20
+      },
+      "reward": {
+        "rod": 5
+      }
+    },
+    {
+      "id": "p0_miner",
+      "phase": 0,
+      "text": "Pon un Minero sobre hierro",
+      "hint": "Busca el yacimiento azul cerca de la Base. Gíralo con «Girar».",
+      "type": "build",
+      "params": {
+        "type": "miner_mk1",
+        "n": 1
+      },
+      "reward": {
+        "plate": 5
+      }
+    },
+    {
+      "id": "p0_smelter",
+      "phase": 0,
+      "text": "Construye una Fundidora",
+      "hint": "Pégala al Minero: las máquinas se pasan el material si se tocan.",
+      "type": "build",
+      "params": {
+        "type": "smelter",
+        "n": 1
+      },
+      "reward": {
+        "rod": 5
+      }
+    },
+    {
+      "id": "p0_constructor",
+      "phase": 0,
+      "text": "Construye un Constructor",
+      "hint": "Tócalo y elige la receta «Placa».",
+      "type": "build",
+      "params": {
+        "type": "constructor",
+        "n": 1
+      },
+      "reward": {
+        "plate": 5
+      }
+    },
+    {
+      "id": "p0_belts",
+      "phase": 0,
+      "text": "Traza 8 cintas",
+      "hint": "Menú > Cinta, arrastra el dedo hasta la Base. Gira solas.",
+      "type": "belts",
+      "params": {
+        "n": 8
+      },
+      "reward": {
+        "plate": 8
+      }
+    },
+    {
+      "id": "p0_deliver",
+      "phase": 0,
+      "text": "Entrega 10 placas a la Base",
+      "hint": "Las cintas llevan las piezas a la Base (el cuadrado grande).",
+      "type": "deliver",
+      "params": {
+        "item": "plate",
+        "n": 10
+      },
+      "reward": {
+        "plate": 10,
+        "rod": 5
+      }
+    },
+    {
+      "id": "p0_wc",
+      "phase": 0,
+      "text": "Automatiza la madera: un Leñador",
+      "hint": "Ponlo junto a los árboles y pega el Quemador a él.",
+      "type": "build",
+      "params": {
+        "type": "woodcutter",
+        "n": 1
+      },
+      "reward": {
+        "plate": 5
+      }
+    },
+    {
+      "id": "p1_copper",
+      "phase": 1,
+      "text": "Funde 30 lingotes de cobre",
+      "hint": "Minero sobre cobre (naranja) > Fundidora.",
+      "type": "produce",
+      "params": {
+        "item": "copper_ingot",
+        "n": 30
+      },
+      "reward": {
+        "plate": 10
+      }
+    },
+    {
+      "id": "p1_split",
+      "phase": 1,
+      "text": "Reparte con un Divisor",
+      "hint": "Un Divisor reparte una cinta en tres.",
+      "type": "build",
+      "params": {
+        "type": "splitter",
+        "n": 1
+      },
+      "reward": {
+        "plate": 8
+      }
+    },
+    {
+      "id": "p1_screw",
+      "phase": 1,
+      "text": "Fabrica 60 tornillos",
+      "hint": "Constructor con receta «Tornillo» (usa varillas).",
+      "type": "produce",
+      "params": {
+        "item": "screw",
+        "n": 60
+      },
+      "reward": {
+        "rod": 10
+      }
+    },
+    {
+      "id": "p1_cable",
+      "phase": 1,
+      "text": "Fabrica 30 cables",
+      "hint": "Alambre primero, luego Cable.",
+      "type": "produce",
+      "params": {
+        "item": "cable",
+        "n": 30
+      },
+      "reward": {
+        "plate": 10
+      }
+    },
+    {
+      "id": "p1_concrete",
+      "phase": 1,
+      "text": "Fabrica 30 de hormigón",
+      "hint": "Minero sobre piedra gris > Constructor.",
+      "type": "produce",
+      "params": {
+        "item": "concrete",
+        "n": 30
+      },
+      "reward": {
+        "plate": 10
+      }
+    },
+    {
+      "id": "p1_storage",
+      "phase": 1,
+      "text": "Construye un Almacén",
+      "hint": "Sirve de colchón entre cintas.",
+      "type": "build",
+      "params": {
+        "type": "storage",
+        "n": 1
+      },
+      "reward": {
+        "plate": 8
+      }
+    },
+    {
+      "id": "p2_asm",
+      "phase": 2,
+      "text": "Construye una Ensambladora",
+      "hint": "Admite 2 entradas distintas.",
+      "type": "build",
+      "params": {
+        "type": "assembler",
+        "n": 1
+      },
+      "reward": {
+        "cable": 10,
+        "plate": 10
+      }
+    },
+    {
+      "id": "p2_rp",
+      "phase": 2,
+      "text": "Fabrica 15 placas reforzadas",
+      "hint": "Placas + tornillos.",
+      "type": "produce",
+      "params": {
+        "item": "reinforced_plate",
+        "n": 15
+      },
+      "reward": {
+        "reinforced_plate": 3
+      }
+    },
+    {
+      "id": "p2_power",
+      "phase": 2,
+      "text": "Llega a 60 MW",
+      "hint": "Más quemadores; un Leñador alimenta hasta 7.",
+      "type": "power",
+      "params": {
+        "mw": 60
+      },
+      "reward": {
+        "plate": 15
+      }
+    },
+    {
+      "id": "p2_rotor",
+      "phase": 2,
+      "text": "Fabrica 10 rotores",
+      "hint": "Varillas + tornillos.",
+      "type": "produce",
+      "params": {
+        "item": "rotor",
+        "n": 10
+      },
+      "reward": {
+        "rotor": 2
+      }
+    },
+    {
+      "id": "p3_gen",
+      "phase": 3,
+      "text": "Construye un Generador de carbón",
+      "hint": "75 MW; necesita carbón por cinta.",
+      "type": "build",
+      "params": {
+        "type": "coal_generator",
+        "n": 1
+      },
+      "reward": {
+        "cable": 15,
+        "plate": 10
+      }
+    },
+    {
+      "id": "p3_steel",
+      "phase": 3,
+      "text": "Construye una Fundición de acero",
+      "hint": "Mineral de hierro + carbón.",
+      "type": "build",
+      "params": {
+        "type": "steel_foundry",
+        "n": 1
+      },
+      "reward": {
+        "concrete": 10
+      }
+    },
+    {
+      "id": "p3_ingot",
+      "phase": 3,
+      "text": "Funde 120 lingotes de acero",
+      "hint": "Dos entradas: una cinta de hierro y otra de carbón.",
+      "type": "produce",
+      "params": {
+        "item": "steel_ingot",
+        "n": 120
+      },
+      "reward": {
+        "reinforced_plate": 4
+      }
+    },
+    {
+      "id": "p3_pipe",
+      "phase": 3,
+      "text": "Fabrica 40 tubos",
+      "hint": "Acero > Constructor «Tubo».",
+      "type": "produce",
+      "params": {
+        "item": "pipe",
+        "n": 40
+      },
+      "reward": {
+        "rotor": 2
+      }
+    },
+    {
+      "id": "p3_beam",
+      "phase": 3,
+      "text": "Fabrica 30 vigas",
+      "hint": "Acero > Constructor «Viga».",
+      "type": "produce",
+      "params": {
+        "item": "beam",
+        "n": 30
+      },
+      "reward": {
+        "reinforced_plate": 3
+      }
+    },
+    {
+      "id": "p3_power",
+      "phase": 3,
+      "text": "Llega a 150 MW",
+      "hint": "Generadores de carbón.",
+      "type": "power",
+      "params": {
+        "mw": 150
+      },
+      "reward": {
+        "reinforced_plate": 4
+      }
+    },
+    {
+      "id": "p4_mk2",
+      "phase": 4,
+      "text": "Construye 2 Mineros Mk2",
+      "hint": "Doble de producción por yacimiento.",
+      "type": "build",
+      "params": {
+        "type": "miner_mk2",
+        "n": 2
+      },
+      "reward": {
+        "pipe": 10
+      }
+    },
+    {
+      "id": "p4_stator",
+      "phase": 4,
+      "text": "Fabrica 25 estátores",
+      "hint": "Tubos + alambre.",
+      "type": "produce",
+      "params": {
+        "item": "stator",
+        "n": 25
+      },
+      "reward": {
+        "pipe": 5
+      }
+    },
+    {
+      "id": "p4_motor",
+      "phase": 4,
+      "text": "Fabrica 15 motores",
+      "hint": "Rotores + estátores.",
+      "type": "produce",
+      "params": {
+        "item": "motor",
+        "n": 15
+      },
+      "reward": {
+        "rotor": 4
+      }
+    },
+    {
+      "id": "p4_power",
+      "phase": 4,
+      "text": "Llega a 300 MW",
+      "hint": "Más generadores.",
+      "type": "power",
+      "params": {
+        "mw": 300
+      },
+      "reward": {
+        "reinforced_plate": 5
+      }
+    },
+    {
+      "id": "p5_oil",
+      "phase": 5,
+      "text": "Extrae petróleo",
+      "hint": "Extractor sobre un yacimiento del borde del mapa.",
+      "type": "build",
+      "params": {
+        "type": "oil_extractor",
+        "n": 1
+      },
+      "reward": {
+        "motor": 2
+      }
+    },
+    {
+      "id": "p5_ref",
+      "phase": 5,
+      "text": "Construye una Refinería",
+      "hint": "Una receta por máquina: plástico o goma.",
+      "type": "build",
+      "params": {
+        "type": "refinery",
+        "n": 1
+      },
+      "reward": {
+        "pipe": 10
+      }
+    },
+    {
+      "id": "p5_plastic",
+      "phase": 5,
+      "text": "Fabrica 60 de plástico",
+      "hint": "Refinería con receta «Plástico».",
+      "type": "produce",
+      "params": {
+        "item": "plastic",
+        "n": 60
+      },
+      "reward": {
+        "concrete": 10
+      }
+    },
+    {
+      "id": "p5_circuit",
+      "phase": 5,
+      "text": "Fabrica 20 circuitos",
+      "hint": "Cable + goma en Ensambladora.",
+      "type": "produce",
+      "params": {
+        "item": "circuit",
+        "n": 20
+      },
+      "reward": {
+        "motor": 2
+      }
+    },
+    {
+      "id": "p6_fab",
+      "phase": 6,
+      "text": "Construye un Fabricante",
+      "hint": "Cuatro entradas a la vez.",
+      "type": "build",
+      "params": {
+        "type": "fabricator",
+        "n": 1
+      },
+      "reward": {
+        "modular_frame": 3
+      }
+    },
+    {
+      "id": "p6_hf",
+      "phase": 6,
+      "text": "Fabrica 6 marcos pesados",
+      "hint": "Marco modular + tubo + hormigón + viga.",
+      "type": "produce",
+      "params": {
+        "item": "heavy_frame",
+        "n": 6
+      },
+      "reward": {
+        "modular_frame": 3
+      }
+    },
+    {
+      "id": "p6_comp",
+      "phase": 6,
+      "text": "Fabrica 10 ordenadores",
+      "hint": "Circuito + cable + plástico + tornillo.",
+      "type": "produce",
+      "params": {
+        "item": "computer",
+        "n": 10
+      },
+      "reward": {
+        "motor": 3
+      }
+    },
+    {
+      "id": "p6_power",
+      "phase": 6,
+      "text": "Llega a 450 MW",
+      "hint": "Hay que alimentar el Fabricante.",
+      "type": "power",
+      "params": {
+        "mw": 450
+      },
+      "reward": {
+        "reinforced_plate": 8
+      }
+    },
+    {
+      "id": "p7_motor",
+      "phase": 7,
+      "text": "Fabrica 60 motores",
+      "hint": "Escala la línea de motores.",
+      "type": "produce",
+      "params": {
+        "item": "motor",
+        "n": 60
+      },
+      "reward": {
+        "modular_frame": 5
+      }
+    },
+    {
+      "id": "p7_comp",
+      "phase": 7,
+      "text": "Fabrica 40 ordenadores",
+      "hint": "Optimiza los cuellos de botella.",
+      "type": "produce",
+      "params": {
+        "item": "computer",
+        "n": 40
+      },
+      "reward": {
+        "motor": 5
+      }
+    },
+    {
+      "id": "p7_hf",
+      "phase": 7,
+      "text": "Fabrica 25 marcos pesados",
+      "hint": "Casi lo tienes.",
+      "type": "produce",
+      "params": {
+        "item": "heavy_frame",
+        "n": 25
+      },
+      "reward": {
+        "motor": 5
+      }
+    }
+  ]
+}

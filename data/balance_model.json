@@ -1,12 +1,12 @@
 {
-  "_nota": "Supuestos del jugador para estimar la duración. Se ajustan al probar el juego real.",
+  "_nota": "Supuestos del jugador para estimar la duración. El objetivo mínimo baja a 6 h por indicación del usuario (no inflar entregas); el reto extra viene de los objetivos cortos y de optimizar.",
   "efficiency": 0.5,
   "build_machines_per_hour": 20,
   "belt_tiles_per_machine": 8,
   "overhead_min_per_phase": 15,
   "initial_machines": 1,
   "target_total_hours": [
-    10,
+    6,
     20
   ],
   "max_buildings_target": 500

@@ -1,5 +1,5 @@
 {
-  "_nota": "Potencias en MW, tasas por minuto a pureza x1. Las cintas cuestan lo indicado por cada 2 casillas.",
+  "_nota": "Potencias en MW, tasas por minuto a pureza x1. Las cintas cuestan lo indicado por cada 2 casillas. size = lado en casillas (cuadrado). light = radio de luz en casillas cuando hay energía.",
   "buildings": [
     {
       "id": "base",
@@ -7,7 +7,9 @@
       "phase": 0,
       "kind": "base",
       "cost": {},
-      "power_use": 0
+      "power_use": 0,
+      "size": 4,
+      "light": 10
     },
     {
       "id": "miner_mk1",
@@ -25,7 +27,9 @@
         "copper_ore",
         "stone",
         "coal"
-      ]
+      ],
+      "size": 2,
+      "light": 4
     },
     {
       "id": "smelter",
@@ -36,7 +40,10 @@
         "rod": 8
       },
       "power_use": 4,
-      "inputs": 1
+      "inputs": 1,
+      "size": 2,
+      "light": 4,
+      "color": "#3de0ff"
     },
     {
       "id": "constructor",
@@ -48,7 +55,10 @@
         "rod": 4
       },
       "power_use": 4,
-      "inputs": 1
+      "inputs": 1,
+      "size": 2,
+      "light": 4,
+      "color": "#3de0ff"
     },
     {
       "id": "burner",
@@ -61,7 +71,9 @@
       "power_gen": 20,
       "fuel": {
         "wood": 2
-      }
+      },
+      "size": 1,
+      "light": 7
     },
     {
       "id": "woodcutter",
@@ -77,7 +89,9 @@
       "extracts": [
         "wood"
       ],
-      "nota": "Junto a árboles que no se agotan; la pureza no cuenta."
+      "nota": "Junto a árboles que no se agotan; la pureza no cuenta.",
+      "size": 2,
+      "light": 4
     },
     {
       "id": "belt_mk1",
@@ -88,7 +102,8 @@
         "plate": 1
       },
       "rate": 60,
-      "tiles": 2
+      "tiles": 2,
+      "size": 1
     },
     {
       "id": "splitter",
@@ -97,7 +112,8 @@
       "kind": "logistics",
       "cost": {
         "plate": 4
-      }
+      },
+      "size": 1
     },
     {
       "id": "merger",
@@ -106,7 +122,8 @@
       "kind": "logistics",
       "cost": {
         "plate": 4
-      }
+      },
+      "size": 1
     },
     {
       "id": "bridge",
@@ -115,7 +132,8 @@
       "kind": "logistics",
       "cost": {
         "plate": 4
-      }
+      },
+      "size": 1
     },
     {
       "id": "storage",
@@ -124,7 +142,8 @@
       "kind": "logistics",
       "cost": {
         "plate": 4
-      }
+      },
+      "size": 2
     },
     {
       "id": "assembler",
@@ -137,7 +156,10 @@
         "concrete": 10
       },
       "power_use": 15,
-      "inputs": 2
+      "inputs": 2,
+      "size": 3,
+      "light": 4,
+      "color": "#3de0ff"
     },
     {
       "id": "belt_mk2",
@@ -148,7 +170,8 @@
         "reinforced_plate": 1
       },
       "rate": 120,
-      "tiles": 2
+      "tiles": 2,
+      "size": 1
     },
     {
       "id": "coal_generator",
@@ -163,7 +186,9 @@
       "power_gen": 75,
       "fuel": {
         "coal": 15
-      }
+      },
+      "size": 3,
+      "light": 7
     },
     {
       "id": "steel_foundry",
@@ -176,7 +201,10 @@
         "concrete": 20
       },
       "power_use": 16,
-      "inputs": 2
+      "inputs": 2,
+      "size": 3,
+      "light": 4,
+      "color": "#3de0ff"
     },
     {
       "id": "miner_mk2",
@@ -194,7 +222,9 @@
         "copper_ore",
         "stone",
         "coal"
-      ]
+      ],
+      "size": 2,
+      "light": 4
     },
     {
       "id": "oil_extractor",
@@ -209,7 +239,9 @@
       "rate": 60,
       "extracts": [
         "oil"
-      ]
+      ],
+      "size": 2,
+      "light": 4
     },
     {
       "id": "refinery",
@@ -222,7 +254,10 @@
         "concrete": 30
       },
       "power_use": 30,
-      "inputs": 1
+      "inputs": 1,
+      "size": 3,
+      "light": 4,
+      "color": "#3de0ff"
     },
     {
       "id": "belt_mk3",
@@ -233,7 +268,8 @@
         "pipe": 1
       },
       "rate": 270,
-      "tiles": 2
+      "tiles": 2,
+      "size": 1
     },
     {
       "id": "fabricator",
@@ -246,7 +282,10 @@
         "plastic": 50
       },
       "power_use": 55,
-      "inputs": 4
+      "inputs": 4,
+      "size": 3,
+      "light": 4,
+      "color": "#3de0ff"
     }
   ]
 }

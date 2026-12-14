@@ -1,0 +1,69 @@
+{
+  "_nota": "Al completar cada fase se eligen 1 de 3. Los efectos son pequeños y ninguno es imprescindible: el juego se completa con cualquier elección.",
+  "upgrades": [
+    {
+      "id": "belt_speed",
+      "name": "Cintas más rápidas",
+      "desc": "+15 % de velocidad en todas las cintas.",
+      "effects": {
+        "belt_speed": 0.15
+      }
+    },
+    {
+      "id": "power_use",
+      "name": "Menos consumo",
+      "desc": "-10 % de consumo eléctrico en todas las máquinas.",
+      "effects": {
+        "power_use": -0.1
+      }
+    },
+    {
+      "id": "extraction",
+      "name": "Más extracción",
+      "desc": "+15 % de producción en mineros, leñadores y extractores.",
+      "effects": {
+        "extraction": 0.15
+      }
+    },
+    {
+      "id": "machine_speed",
+      "name": "Máquinas más rápidas",
+      "desc": "+10 % de velocidad en fundidoras, constructores y ensambladoras.",
+      "effects": {
+        "machine_speed": 0.1
+      }
+    },
+    {
+      "id": "power_gen",
+      "name": "Más generación",
+      "desc": "+10 % de potencia en quemadores y generadores.",
+      "effects": {
+        "power_gen": 0.1
+      }
+    },
+    {
+      "id": "light",
+      "name": "Red de luz ampliada",
+      "desc": "+25 % de radio de luz alrededor de las máquinas.",
+      "effects": {
+        "light": 0.25
+      }
+    },
+    {
+      "id": "manual",
+      "name": "Manos rápidas",
+      "desc": "La recolección y fabricación manual van el doble de rápido.",
+      "effects": {
+        "manual": 1.0
+      }
+    },
+    {
+      "id": "reward",
+      "name": "Premios mayores",
+      "desc": "+50 % en los premios de los objetivos cortos.",
+      "effects": {
+        "reward": 0.5
+      }
+    }
+  ]
+}

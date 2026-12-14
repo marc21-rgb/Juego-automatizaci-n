@@ -22,3 +22,9 @@ Reglas permanentes (resumen de la especificación):
 - Se pueden usar librerías y packs gratuitos con licencia CC0 o MIT si mejoran el resultado y encajan con la estética.
 - Anótalos siempre en `CREDITS.md` (nombre, autor, licencia, origen).
 - Enseña una muestra al usuario antes de usarlos en todo el juego.
+
+## Encargo de terminar el juego (norma del usuario, 14-dic-2026)
+- Solo para este encargo: no preguntar ni dar 3 opciones; hacer todos los pasos seguidos y con la opción completa. Para cambios posteriores, la regla de las 3 opciones vuelve a valer.
+- Dar al usuario una línea de porcentaje de progreso en cada punto de control (aprox. cada 5 min de trabajo).
+- No inflar las entregas para llegar a 10 h: el reto es diseñar y optimizar; usar objetivos cortos con premio.
+- Al final: APK completo e informe sincero de qué está comprobado y qué no.
