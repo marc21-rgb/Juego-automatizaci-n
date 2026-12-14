@@ -165,7 +165,7 @@ func _fill_stock() -> void:
 			var rd: Dictionary = sim.db.recipes[rid]
 			var row2 := HBoxContainer.new()
 			row2.add_theme_constant_override("separation", 6)
-			var info := UiKit.wrap_label("%s\n%s → %s" % [_recipe_name(rid), sim.db.cost_text(rd["batch_in"]), sim.db.cost_text(rd["batch_out"])], 12, UiKit.TEXT, 300)
+			var info := UiKit.wrap_label("%s\n%s → %s" % [_recipe_name(rid), sim.db.cost_text(rd["batch_in"]), sim.db.cost_text(rd["batch_out"])], 12, UiKit.TEXT, 120)
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row2.add_child(info)
 			var can := sim.can_afford(rd["batch_in"])

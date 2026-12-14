@@ -335,6 +335,7 @@ func _notification(what: int) -> void:
 		obj_panel.custom_minimum_size.x = size.x - 12.0 if narrow else 330.0
 		obj_label.custom_minimum_size.x = obj_panel.custom_minimum_size.x - 20.0
 		hint_label.custom_minimum_size.x = obj_panel.custom_minimum_size.x - 20.0
+		tool_label.custom_minimum_size.x = clampf(size.x - 40.0, 120.0, 330.0)
 		_apply_compact()
 
 func _top_bottom_y() -> float:
@@ -719,6 +720,7 @@ func _celebrate(e: Dictionary) -> void:
 				continue
 			rn.append(sim.db.item_name(str(rr["outputs"].keys()[0])))
 		body.append("Nuevas recetas: " + ", ".join(rn))
+	banner_body.custom_minimum_size.x = clampf(size.x - 70.0, 120.0, 380.0)
 	banner_title.text = "¡Fase %d desbloqueada!" % (int(e["phase"]) + 1)
 	banner_body.text = "\n".join(body) if body.size() > 0 else "Sigue ampliando la fábrica."
 	banner.visible = true
