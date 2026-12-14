@@ -330,9 +330,9 @@ func test_machine_without_recipe_is_reported():
 	var node := TH.iron_node(s)
 	var r := s.place("constructor", int(node["x"]) + 12, int(node["y"]) + 12)
 	assert_true(r["ok"])
-	for b in s.bld_list:
-		if b.type == "constructor":
-			b.recipe = ""
+	TH.run(s, 1)
+	var c: Bld = s.blds[r["id"]]
+	c.recipe = ""   # al colocarla recibe una receta por defecto: se la quitamos
 	TH.run(s, 250)
 	var found := false
 	var info := ""
