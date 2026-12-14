@@ -36,3 +36,4 @@ Máximo una página. Se va ampliando durante el trabajo.
 - **Escala en móvil:** modo de escalado desactivado + `content_scale_factor = dpi/160` hace que 48 en la interfaz sean 48 dp reales; con `canvas_items` los botones salen diminutos.
 - **Dos APK desde un mismo flujo** (prueba con menú de depuración y final sin él) cambiando un JSON de datos entre exportaciones; `versionCode` 100+2n y 101+2n.
 - **Hilo de simulación:** sincronizar (`sync()`) antes de que la interfaz lea o edite la simulación; refrescar la interfaz solo tras cada tick.
+- En código, `set_anchors_preset(FULL_RECT)` deja el control con tamaño 0: hay que usar `set_anchors_and_offsets_preset`. Un `Label` con autoajuste de línea y sin ancho mínimo dentro de un panel que se ajusta a su contenido lo estira hacia abajo. Las dos cosas solo se vieron en las capturas, no en los tests: hay que mirar siempre las capturas.

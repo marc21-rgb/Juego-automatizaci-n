@@ -90,3 +90,4 @@ APK final: release `v1.0.0-build42` (`-final` sin menú de depuración, comproba
 - Fundido a oscuro al cargar una partida y al empezar una nueva (`main.fade_do`); la interfaz aparece con fundido al salir del título; las ventanas ya se abrían con fundido y ahora con un pequeño rebote.
 - Letra de títulos «Kenney Future» (CC0, anotada en CREDITS.md): fase actual, cartel de fase, títulos de ventanas, título y créditos. El texto normal sigue con Open Sans.
 - Herramientas: `skip_title` en smoke, diseño y adaptación; la pantalla de título se comprueba en la prueba de adaptación (estado «titulo») y sale en las capturas de diseño (`07_titulo`).
+- Resultado (APK v1.0.0-build51): 46/46 tests, partida automática VICTORIA, adaptación 0 problemas en 9 pantallas × 7 tamaños (incluida la de título). Capturas revisadas: título centrado y a pantalla completa; cartel de fase en una línea. Sin probar en móvil: el fundido al cargar y la deriva de la cámara en el título.
