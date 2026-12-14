@@ -287,3 +287,55 @@ func test_belt_end_turns_toward_adjacent_building():
 	assert_eq(int(sim.b_dir[last]), 1, "el último tramo mira hacia la Base (abajo)")
 	var mid: int = y * K.N + base.x - 2
 	assert_eq(int(sim.b_dir[mid]), 0, "los demás tramos siguen el trazo")
+
+func _at_smelter_objective(s: Sim) -> void:
+	s.phase = 0
+	var l := s.db.objectives_of(0)
+	for i in range(l.size()):
+		if str(l[i]["id"]) == "p0_smelter":
+			s.obj_idx = i
+	s._set_obj_baseline()
+
+func test_build_objective_needs_working_machine():
+	var s := TH.rich_sim()
+	_at_smelter_objective(s)
+	var idx := s.obj_idx
+	var node := TH.iron_node(s)
+	# Fundidora suelta, lejos del minero: no debe contar
+	assert_true(s.place("smelter", int(node["x"]) + 12, int(node["y"]) + 12)["ok"])
+	TH.run(s, 300)
+	assert_eq(s.obj_idx, idx, "una Fundidora sin material no cumple el objetivo")
+	assert_string_contains(s.objective_problem(), "no funciona")
+	# Cadena bien hecha: minero -> fundidora -> almacén
+	TH.fueled_burner(s, 90, 90)
+	var m := TH.miner_with_sink(s, node, false)
+	assert_true(s.place("smelter", m.x + 2, m.y)["ok"])
+	assert_true(s.place("storage", m.x + 4, m.y)["ok"])
+	TH.run(s, 600)
+	assert_gt(s.obj_idx, idx, "con la cadena bien hecha se cumple")
+
+func test_deliver_objective_explains_missing_maker():
+	var s := TH.rich_sim()
+	s.phase = 0
+	var l := s.db.objectives_of(0)
+	for i in range(l.size()):
+		if str(l[i]["id"]) == "p0_deliver":
+			s.obj_idx = i
+	s._set_obj_baseline()
+	TH.run(s, 300)
+	assert_string_contains(s.objective_problem(), "Ninguna máquina fabrica")
+
+func test_machine_without_recipe_is_reported():
+	var s := TH.rich_sim()
+	var node := TH.iron_node(s)
+	var r := s.place("constructor", int(node["x"]) + 12, int(node["y"]) + 12)
+	assert_true(r["ok"])
+	for b in s.bld_list:
+		if b.type == "constructor":
+			b.recipe = ""
+	TH.run(s, 250)
+	var found := false
+	for a in s.jam_list(20.0):
+		if str(a["type"]) == "constructor" and int(a["status"]) == K.ST_NO_RECIPE:
+			found = true
+	assert_true(found, "una máquina sin receta aparece en Atascos")

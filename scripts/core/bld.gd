@@ -22,6 +22,7 @@ var node: int = -1              # índice de yacimiento (extractores)
 var item: String = ""           # objeto que extrae
 var rr: int = 0                 # turno rotatorio de salida
 var stuck: float = 0.0          # segundos con problema
+var made: int = 0               # ciclos completados (para saber si ha funcionado alguna vez)
 
 func center_grid() -> Vector2:
 	return Vector2(x + size * 0.5, y + size * 0.5)
@@ -29,7 +30,7 @@ func center_grid() -> Vector2:
 func to_dict() -> Dictionary:
 	return {"id": id, "type": type, "x": x, "y": y, "rot": rot, "recipe": recipe,
 		"in": in_buf.duplicate(), "out": out_buf.duplicate(), "progress": progress,
-		"running": running, "burn": burn_left, "acc": acc}
+		"running": running, "burn": burn_left, "acc": acc, "made": made}
 
 func load_dict(d: Dictionary) -> void:
 	recipe = str(d.get("recipe", ""))
@@ -39,6 +40,7 @@ func load_dict(d: Dictionary) -> void:
 	running = bool(d.get("running", false))
 	burn_left = float(d.get("burn", 0.0))
 	acc = float(d.get("acc", 0.0))
+	made = int(d.get("made", 0))
 
 static func _ints(src) -> Dictionary:
 	var r := {}

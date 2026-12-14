@@ -59,6 +59,8 @@ var mult: Dictionary = {"belt_speed": 0.0, "power_use": 0.0, "extraction": 0.0, 
 	"power_gen": 0.0, "light": 0.0, "manual": 0.0, "reward": 0.0}
 var obj_idx: int = 0
 var obj_base: float = 0.0
+var obj_last_v: float = -1.0       # último valor visto del objetivo
+var obj_still: float = 0.0         # segundos sin avanzar
 var obj_done: Array = []
 var events: Array = []
 var play_time: float = 0.0
@@ -847,6 +849,7 @@ func _step_processor(b: Bld, bd: Dictionary, dt: float, pr: float, mspeed: float
 		if b.progress >= float(r["cycle"]):
 			b.progress = 0.0
 			b.running = false
+			b.made += 1
 			for it in r["batch_out"]:
 				b.out_buf[it] = int(b.out_buf.get(it, 0)) + int(r["batch_out"][it])
 				produced_total[it] = int(produced_total.get(it, 0)) + int(r["batch_out"][it])
@@ -890,6 +893,7 @@ func _step_extractor(b: Bld, bd: Dictionary, dt: float, pr: float) -> void:
 	b.status = K.ST_OK
 	if b.acc >= 1.0:
 		b.acc -= 1.0
+		b.made += 1
 		b.out_buf[item] = int(b.out_buf.get(item, 0)) + 1
 		produced_total[item] = int(produced_total.get(item, 0)) + 1
 
@@ -907,6 +911,7 @@ func _step_generator(b: Bld, bd: Dictionary, dt: float) -> float:
 	if b.burn_left > 0.0:
 		b.status = K.ST_OK
 		b.running = true
+		b.made = maxi(b.made, 1)
 		return float(bd["power_gen"]) * (1.0 + float(mult["power_gen"]))
 	b.status = K.ST_NO_FUEL
 	b.running = false
@@ -1226,6 +1231,10 @@ func _slow_step() -> void:
 		var bad: bool = b.status == K.ST_OUT_BLOCKED or b.status == K.ST_NO_FUEL or b.status == K.ST_NO_POWER
 		if b.status == K.ST_NO_INPUT and b.type != "storage":
 			bad = true
+		if b.status == K.ST_NO_RECIPE:
+			bad = true
+		if b.status == K.ST_IDLE and str(db.buildings[b.type].get("kind", "")) == "extractor":
+			bad = true
 		if bad:
 			b.stuck += 1.0
 		else:
@@ -1330,7 +1339,7 @@ func objective_value(o: Dictionary) -> float:
 	var p: Dictionary = o["params"]
 	match str(o["type"]):
 		"gather": return float(gathered.get(p["res"], 0)) - obj_base
-		"build": return float(type_count.get(p["type"], 0))
+		"build": return float(working_count(str(p["type"])))
 		"power": return power_supply
 		"belts": return float(belt_tiles.size())
 		"deliver": return float(delivered_total.get(p["item"], 0)) - obj_base
@@ -1344,9 +1353,77 @@ func objective_target(o: Dictionary) -> float:
 		return float(p["mw"])
 	return float(p["n"])
 
+## Máquinas de un tipo que ya han funcionado. Las de producir solo cuentan
+## cuando han fabricado algo; generadores y logística cuentan al colocarlos.
+func working_count(type: String) -> int:
+	var kind := str(db.buildings.get(type, {}).get("kind", ""))
+	if kind != "processor" and kind != "extractor":
+		return int(type_count.get(type, 0))
+	var n := 0
+	for b in bld_list:
+		if b.type == type and b.made > 0:
+			n += 1
+	return n
+
+## Qué sale de una máquina (receta o recurso que extrae).
+func _bld_outputs(b: Bld) -> Array:
+	if b.recipe != "" and db.recipes.has(b.recipe):
+		return db.recipes[b.recipe]["outputs"].keys()
+	if b.item != "":
+		return [b.item]
+	return []
+
+## Explica por qué el objetivo actual no avanza ("" si va bien o es pronto).
+func objective_problem() -> String:
+	var o := current_objective()
+	if o.is_empty():
+		return ""
+	var p: Dictionary = o["params"]
+	match str(o["type"]):
+		"build":
+			var t := str(p["type"])
+			for b in bld_list:
+				if b.type == t and b.made == 0 and b.status != K.ST_OK:
+					return "Tu %s aún no funciona: %s." % [db.building_name(t), _status_hint(b)]
+		"power":
+			if power_supply < float(p["mw"]):
+				for b in bld_list:
+					if b.status == K.ST_NO_FUEL:
+						return "Tu %s está sin combustible: tócalo y pulsa «Añadir combustible»." % db.building_name(b.type)
+		"deliver", "produce":
+			if obj_still < 25.0:
+				return ""
+			var item := str(p["item"])
+			var makers := []
+			for b in bld_list:
+				if _bld_outputs(b).has(item):
+					makers.append(b)
+			if makers.is_empty():
+				return "Ninguna máquina fabrica %s todavía. Pon una y elige esa receta." % db.item_name(item).to_lower()
+			for b in makers:
+				if b.status != K.ST_OK:
+					return "Tu %s (%s) está parada: %s." % [db.building_name(b.type), db.item_name(item).to_lower(), _status_hint(b)]
+			if str(o["type"]) == "deliver":
+				return "Se fabrica %s pero no llega a la Base: revisa que la cinta acabe tocando la Base." % db.item_name(item).to_lower()
+	return ""
+
+func _status_hint(b: Bld) -> String:
+	match b.status:
+		K.ST_NO_RECIPE: return "no tiene receta, tócala y elige una"
+		K.ST_NO_INPUT: return "no le llega material, pégala a la máquina anterior o únelas con cinta"
+		K.ST_OUT_BLOCKED: return "lo que fabrica no tiene salida, sácalo con una cinta"
+		K.ST_NO_POWER: return "falta energía, añade combustible o más generadores"
+		K.ST_NO_FUEL: return "sin combustible"
+		K.ST_IDLE:
+			if str(db.buildings[b.type].get("kind", "")) == "extractor":
+				return "no está sobre un yacimiento"
+	return K.status_text(b.status).to_lower()
+
 func _set_obj_baseline() -> void:
 	var o := current_objective()
 	obj_base = 0.0
+	obj_last_v = -1.0
+	obj_still = 0.0
 	if o.is_empty():
 		return
 	var p: Dictionary = o["params"]
@@ -1359,7 +1436,13 @@ func _check_objective() -> void:
 	var o := current_objective()
 	if o.is_empty():
 		return
-	if objective_value(o) >= objective_target(o):
+	var v := objective_value(o)
+	if v > obj_last_v + 0.001:
+		obj_last_v = v
+		obj_still = 0.0
+	else:
+		obj_still += 1.0
+	if v >= objective_target(o):
 		var rew := {}
 		for k in o["reward"]:
 			rew[k] = int(roundf(float(o["reward"][k]) * (1.0 + float(mult["reward"]))))

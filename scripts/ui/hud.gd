@@ -33,6 +33,7 @@ var hint_label: Label
 var power_label: Label
 var top_right: HFlowContainer
 var jam_btn: Button
+var _last_jam_toast: int = -60000
 var bottom_left: HFlowContainer
 var build_btn: Button
 var demo_btn: Button
@@ -636,7 +637,13 @@ func refresh(_force: bool) -> void:
 		obj_label.text = "%s  (%s/%s)" % [str(o["text"]), K.fmt_num(minf(v, tgt)), K.fmt_num(tgt)]
 		obj_bar.max_value = maxf(tgt, 1.0)
 		obj_bar.value = clampf(v, 0.0, tgt)
-		hint_label.text = str(o.get("hint", "")) if bool(settings.get("hints", true)) else ""
+		var prob := sim.objective_problem()
+		if prob != "":
+			hint_label.text = "¡Ojo! " + prob
+			hint_label.add_theme_color_override("font_color", UiKit.BAD)
+		else:
+			hint_label.text = str(o.get("hint", "")) if bool(settings.get("hints", true)) else ""
+			hint_label.add_theme_color_override("font_color", UiKit.WARN)
 	hint_label.visible = hint_label.text != ""
 	# energía
 	var ratio := sim.power_ratio
@@ -648,6 +655,11 @@ func refresh(_force: bool) -> void:
 	jam_btn.modulate = Color(1, 0.45, 0.45) if jams > 0 else Color.WHITE
 	if jams > _last_jams:
 		audio.sfx("alerta")
+		var now := Time.get_ticks_msec()
+		if now - _last_jam_toast > 30000:
+			_last_jam_toast = now
+			var a: Dictionary = view.alerts[view.alerts.size() - 1]
+			_on_message("Tu %s se ha parado: %s. Toca «Atascos» para ir a verla." % [sim.db.building_name(str(a["type"])), K.status_text(int(a["status"])).to_lower()], "warn")
 	_last_jams = jams
 	undo_btn.disabled = not sim.can_undo()
 	if build_menu.visible:
@@ -666,6 +678,7 @@ func _on_message(text: String, kind: String) -> void:
 	var col := Color.WHITE
 	match kind:
 		"error": col = Color(1.0, 0.55, 0.55)
+		"warn": col = Color(1.0, 0.75, 0.4)
 		"ok": col = Color(0.6, 1.0, 0.75)
 		"info": col = Color(0.8, 0.95, 1.0)
 	toast.add_theme_color_override("font_color", col)
