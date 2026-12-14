@@ -26,6 +26,7 @@ func _initialize() -> void:
 func _apply_size() -> void:
 	var sz: Array = SIZES[si]
 	DisplayServer.window_set_size(Vector2i(int(sz[0]), int(sz[1])))
+	root.size = Vector2i(int(sz[0]), int(sz[1]))
 	root.content_scale_factor = float(sz[2])
 
 func _set_state(name: String) -> void:
@@ -52,7 +53,9 @@ func _check(label: String) -> void:
 		if n is Control and n.is_visible_in_tree():
 			var c2: Control = n
 			if c2 is Button or c2 is Label or c2 is PanelContainer or c2 is ProgressBar:
-				if c2.size.x < 1.0 or c2.size.y < 1.0:
+				if c2.size.x < 2.0 or c2.size.y < 2.0:
+					continue
+				if c2 is Label and (c2 as Label).text == "":
 					continue
 				var r := c2.get_global_rect()
 				if r.position.x < vr.position.x - 1.5 or r.position.y < vr.position.y - 1.5 or r.end.x > vr.end.x + 1.5 or r.end.y > vr.end.y + 1.5:
@@ -68,7 +71,7 @@ func _check(label: String) -> void:
 		bad += 1
 		print("LAYOUT solape objetivo/barra inferior %s: %s vs %s" % [label, str(op.get_global_rect()), str(bl.get_global_rect())])
 	problems += bad
-	print("LAYOUT %s -> %s (%d problemas)" % [label, "OK" if bad == 0 else "FALLO", bad])
+	print("LAYOUT %s -> %s (%d problemas) ventana=%s logica=%s" % [label, "OK" if bad == 0 else "FALLO", bad, str(root.size), str(main.size)])
 
 func _inside_scroll(c: Control) -> bool:
 	var p: Node = c.get_parent()

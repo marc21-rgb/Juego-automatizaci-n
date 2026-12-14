@@ -329,6 +329,7 @@ func _notification(what: int) -> void:
 		obj_panel.custom_minimum_size.x = size.x - 12.0 if narrow else 330.0
 		obj_label.custom_minimum_size.x = obj_panel.custom_minimum_size.x - 20.0
 		hint_label.custom_minimum_size.x = obj_panel.custom_minimum_size.x - 20.0
+		_apply_compact()
 
 func _top_bottom_y() -> float:
 	var y := 0.0
@@ -362,11 +363,20 @@ func _toggle_build_menu() -> void:
 		return
 	view.cancel_tool()
 	build_menu.visible = true
+	_apply_compact()
 	_fill_categories()
 	_fill_cards()
 
 func _close_build_menu() -> void:
 	build_menu.visible = false
+	_apply_compact()
+
+## En pantallas bajas (móvil en horizontal) el cartel de objetivo se oculta mientras
+## está abierto el menú de construcción para que todo quepa.
+func _apply_compact() -> void:
+	if obj_panel == null:
+		return
+	obj_panel.visible = not (build_menu.visible and size.y < 560.0)
 
 func _fill_categories() -> void:
 	UiKit.clear(cat_row)
