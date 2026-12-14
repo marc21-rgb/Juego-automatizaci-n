@@ -56,3 +56,9 @@ Ver sección 8 de `juego_fabricas_prompt.md`: 1 datos JSON y script de equilibri
 ## Fallos conocidos
 - Compilación 2 falló por falta de ETC2/ASTC (corregido en compilación 3).
 - Pendiente comprobar en la siguiente versión que se actualiza encima sin desinstalar (misma firma).
+
+## Diseño v2 y adaptación a móviles (14-dic-2026)
+- Escena de muestra (`tools/design_sample.gd`): cintas animadas, objetos con volumen, máquinas que se mueven y brillan, animación al construir/entregar/desbloquear. Capturas, GIF y hoja de fotogramas en la release `ci-informe`. **Pendiente del visto bueno del usuario**: el diseño v2 sigue tras la bandera `design_v2` y NO es el de la APK todavía.
+- Resolución: el usuario aclaró que NO se fija 1080x2400; la interfaz se adapta a cualquier móvil y orientación (orientación libre por sensor, escala por densidad de pantalla).
+- `tools/layout_check.gd` (CI): 7 tamaños (360-923 dp, vertical y horizontal) x 6 pantallas (normal, construir, almacén, recetas, menú, cartel de fase): 0 problemas de controles fuera de pantalla o solapados. Solo se comprueba en un emulador de pantalla (xvfb), no en un móvil real.
+- No comprobado aún: fluidez a 60 FPS en móvil real, toque, sonido, vídeo mp4 (ffmpeg no disponible en el runner; se usa GIF).
