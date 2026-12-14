@@ -46,3 +46,20 @@ static func storage_count(s: Sim, item: String) -> int:
 		if b.type == "storage":
 			total += int(b.out_buf.get(item, 0))
 	return total
+
+## Primera zona libre de w x h casillas (sin árboles, yacimientos ni edificios) empezando en (x0, y0).
+static func free_area(s: Sim, w: int, h: int, x0: int = 20, y0: int = 20) -> Vector2i:
+	for y in range(y0, 180):
+		for x in range(x0, 180):
+			var ok := true
+			for yy in range(y, y + h):
+				for xx in range(x, x + w):
+					var t := yy * K.N + xx
+					if s.occ[t] != 0 or s.node_idx[t] != 0 or s.forest[t] == 1 or s.b_kind[t] != 0:
+						ok = false
+						break
+				if not ok:
+					break
+			if ok:
+				return Vector2i(x, y)
+	return Vector2i(-1, -1)

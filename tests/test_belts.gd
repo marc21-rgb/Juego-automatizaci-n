@@ -9,28 +9,41 @@ func _line_to_base(s: Sim, kind: int, n: int = 8) -> int:
 	assert_true(r["ok"], str(r["msg"]))
 	return int(tiles[0].x) + int(tiles[0].y) * K.N
 
+## Fuente ideal: emite un objeto cada 1/caudal segundos, con la posición fraccionaria exacta dentro del tick
+## (como hace una cinta que alimenta a otra). Se mide tras calentar el tramo, para no contar la latencia.
 func _feed_and_count(kind: int, seconds: int) -> int:
 	var s := TH.rich_sim()
 	var t0 := _line_to_base(s, kind)
 	var idx: int = s.db.item_index["plate"]
-	var before := int(s.delivered_total.get("plate", 0))
-	for _i in range(seconds * 10):
-		s._cpx = Sim.NO_PREV
-		s._belt_accept(t0, idx, 0, 0.0)
+	var speed: float = float(K.BELT_SPEED[kind])
+	var per_s: float = speed / K.SPACING
+	var warm := 30
+	var due := 0.0
+	var counted_from := 0
+	for i in range(warm * 10 + seconds * 10):
+		var now := float(i + 1) * K.DT
+		if i == warm * 10:
+			counted_from = int(s.delivered_total.get("plate", 0))
+		while due <= now:
+			s._cpx = Sim.NO_PREV
+			var e := (now - due) * speed
+			if not s._belt_accept(t0, idx, 0, e):
+				break
+			due += 1.0 / per_s
 		s.step(K.DT)
-	return int(s.delivered_total.get("plate", 0)) - before
+	return int(s.delivered_total.get("plate", 0)) - counted_from
 
 func test_belt_mk1_throughput_60_per_min():
 	var n := _feed_and_count(1, 60)
-	assert_between(n, 54, 62, "Mk1 en 60 s")
+	assert_between(n, 56, 62, "Mk1 en 60 s")
 
 func test_belt_mk2_throughput_120_per_min():
 	var n := _feed_and_count(2, 60)
-	assert_between(n, 108, 124, "Mk2 en 60 s")
+	assert_between(n, 112, 124, "Mk2 en 60 s")
 
 func test_belt_mk3_throughput_270_per_min():
 	var n := _feed_and_count(3, 60)
-	assert_between(n, 235, 280, "Mk3 en 60 s")
+	assert_between(n, 250, 280, "Mk3 en 60 s")
 
 func test_belt_turns_automatically():
 	var s := TH.rich_sim()

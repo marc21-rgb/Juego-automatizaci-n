@@ -263,11 +263,15 @@ func default_recipe(machine: String) -> String:
 	var l := db.recipes_for_machine(machine, phase)
 	return str(l[0]) if l.size() > 0 else ""
 
-func _create_building(type: String, x: int, y: int, rot: int, recipe: String) -> Bld:
+func _create_building(type: String, x: int, y: int, rot: int, recipe: String, forced_id: int = 0) -> Bld:
 	var bd: Dictionary = db.buildings[type]
 	var b := Bld.new()
-	b.id = next_id
-	next_id += 1
+	if forced_id > 0 and not blds.has(forced_id):
+		b.id = forced_id
+		next_id = maxi(next_id, forced_id + 1)
+	else:
+		b.id = next_id
+		next_id += 1
 	b.type = type
 	b.x = x
 	b.y = y
@@ -595,7 +599,7 @@ func undo() -> bool:
 				var cost: Dictionary = db.buildings[type]["cost"]
 				if can_afford(cost):
 					spend(cost)
-				var nb := _create_building(type, int(d["x"]), int(d["y"]), int(d["rot"]), str(d.get("recipe", "")))
+				var nb := _create_building(type, int(d["x"]), int(d["y"]), int(d["rot"]), str(d.get("recipe", "")), int(d.get("id", 0)))
 				nb.progress = 0.0
 			"belt":
 				var t := int(o["t"])
@@ -1540,7 +1544,7 @@ static func from_dict(d: Dictionary, p_db: DB = null) -> Sim:
 	for i in range(4):
 		s.belt_credit[i] = int(cred[i])
 	for e in d.get("blds", []):
-		var b := s._create_building(str(e["type"]), int(e["x"]), int(e["y"]), int(e["rot"]), str(e.get("recipe", "")))
+		var b := s._create_building(str(e["type"]), int(e["x"]), int(e["y"]), int(e["rot"]), str(e.get("recipe", "")), int(e.get("id", 0)))
 		b.load_dict(e)
 		if str(e["type"]) == "base":
 			s.base_id = b.id
