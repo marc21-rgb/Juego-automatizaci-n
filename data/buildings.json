@@ -43,7 +43,7 @@
       "inputs": 1,
       "size": 2,
       "light": 4,
-      "color": "#3de0ff"
+      "color": "#ff9a3d"
     },
     {
       "id": "constructor",
@@ -91,7 +91,8 @@
       ],
       "nota": "Junto a árboles que no se agotan; la pureza no cuenta.",
       "size": 2,
-      "light": 4
+      "light": 4,
+      "color": "#7ee06b"
     },
     {
       "id": "belt_mk1",
@@ -159,7 +160,7 @@
       "inputs": 2,
       "size": 3,
       "light": 4,
-      "color": "#3de0ff"
+      "color": "#6b8cff"
     },
     {
       "id": "belt_mk2",
@@ -204,7 +205,7 @@
       "inputs": 2,
       "size": 3,
       "light": 4,
-      "color": "#3de0ff"
+      "color": "#ff5a4d"
     },
     {
       "id": "miner_mk2",
@@ -257,7 +258,7 @@
       "inputs": 1,
       "size": 3,
       "light": 4,
-      "color": "#3de0ff"
+      "color": "#4dffc3"
     },
     {
       "id": "belt_mk3",
@@ -285,7 +286,7 @@
       "inputs": 4,
       "size": 3,
       "light": 4,
-      "color": "#3de0ff"
+      "color": "#d46bff"
     }
   ]
 }

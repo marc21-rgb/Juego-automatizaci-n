@@ -63,9 +63,10 @@ func test_generator_runs_out_of_fuel():
 func test_manual_gather_10_per_minute():
 	var s := Sim.new(DB.new(), 3)
 	s.new_game()
+	var w0 := int(s.stock.get("wood", 0))
 	s.set_gather("wood")
 	TH.run(s, 600)
-	assert_between(int(s.stock["wood"]) if s.stock.has("wood") else 0, 9, 11)
+	assert_between(int(s.stock.get("wood", 0)) - w0, 9, 11)
 
 func test_manual_craft_is_slow_but_possible():
 	var s := Sim.new(DB.new(), 3)

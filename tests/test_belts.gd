@@ -64,7 +64,7 @@ func test_belt_blocked_when_end_is_empty():
 		if s._belt_accept(t0, idx, 0, 0.0):
 			accepted += 1
 		s.step(K.DT)
-	assert_between(accepted, 5, 9, "una cinta de 3 casillas no admite infinitos objetos")
+	assert_between(accepted, 2, 5, "una cinta de 3 casillas (un objeto por casilla) no admite infinitos objetos")
 
 func test_splitter_distributes():
 	var s := TH.rich_sim()

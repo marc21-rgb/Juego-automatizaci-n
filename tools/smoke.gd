@@ -8,7 +8,14 @@ var frame: int = 0
 var shots: Array = []
 var step_i: int = 0
 
+var prefix := ""
+
 func _initialize() -> void:
+	# "--v1": diseño anterior (para comparar antes/después en el mismo runner)
+	if "--v1" in OS.get_cmdline_user_args():
+		Engine.set_meta("design_v2", false)
+		prefix = "antes_"
+	Prof.on = true
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 	var db := DB.new()
 	sim = Sim.new(db, 777)
@@ -58,11 +65,11 @@ func _measure() -> void:
 	for i in range(n):
 		sim.step(K.DT)
 	var dt := float(Time.get_ticks_usec() - t0) / 1000.0 / n
-	print("SMOKE rendimiento: %.2f ms por tick (presupuesto 100 ms), items dibujados=%d, edificios=%d" % [dt, sim.item_n, sim.bld_list.size()])
+	print("SMOKE " + prefix + "rendimiento: %.2f ms por tick (presupuesto 100 ms), items dibujados=%d, edificios=%d" % [dt, sim.item_n, sim.bld_list.size()])
 
 func _shot(name: String) -> void:
 	var img := root.get_texture().get_image()
-	img.save_png("res://shots/%s.png" % name)
+	img.save_png("res://shots/%s%s.png" % [prefix, name])
 	print("SMOKE captura %s %dx%d" % [name, img.get_width(), img.get_height()])
 
 func _process(_delta: float) -> bool:
@@ -127,6 +134,8 @@ func _process(_delta: float) -> bool:
 			main.view.zoom = 1.0
 			main.view.focus_tile(Vector2i(45, 60))
 	# ventanas de medida: tiempo de proceso por fotograma (CPU), en reposo con la fábrica funcionando
+	if frame == 240 or frame == 380:
+		Prof.take()
 	if frame >= 240 and frame < 360:
 		samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 	if frame == 360:
@@ -145,6 +154,8 @@ func _process(_delta: float) -> bool:
 		var f0: int = pi[1]
 		if frame == f0:
 			_toggle(str(pi[0]), true)
+		if frame == f0 + 6:
+			Prof.take()
 		if frame > f0 + 5 and frame <= f0 + 65:
 			samples.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 		if frame == f0 + 66:
@@ -176,5 +187,15 @@ func _report(label: String) -> void:
 	for v in samples:
 		tot += float(v)
 	var n := samples.size()
-	print("SMOKE fotograma %s: media=%.1f ms p95=%.1f ms max=%.1f ms (%d fotogramas, CPU del runner, no movil); llamadas=%d" % [label, tot / maxf(n, 1), float(samples[int(n * 0.95)]), float(samples[n - 1]), n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+	print("SMOKE %sfotograma %s: media=%.1f ms p95=%.1f ms max=%.1f ms (%d fotogramas, incluye dibujado por software del runner, no es un movil); llamadas=%d" % [prefix, label, tot / maxf(n, 1), float(samples[int(n * 0.95)]), float(samples[n - 1]), n, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	samples = []
+	# tiempo de nuestros scripts por fotograma (sin el dibujado del motor), por partes
+	var pr := Prof.take()
+	var parts := []
+	var total := 0.0
+	for k in pr:
+		var ms := float(pr[k]) / 1000.0 / maxf(n, 1)
+		total += ms
+		parts.append("%s=%.2f" % [k, ms])
+	parts.sort()
+	print("SMOKE %sscripts %s: total=%.2f ms/fotograma; %s" % [prefix, label, total, ", ".join(parts)])

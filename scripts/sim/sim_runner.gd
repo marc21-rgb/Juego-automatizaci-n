@@ -40,6 +40,11 @@ func visual_alpha() -> float:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	var _t0 := Time.get_ticks_usec()
+	_process_body(delta)
+	Prof.add("sim_hilo_principal", _t0)
+
+func _process_body(delta: float) -> void:
 	_since_tick += delta
 	if paused:
 		return

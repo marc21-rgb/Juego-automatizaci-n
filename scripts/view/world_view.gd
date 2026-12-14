@@ -161,17 +161,21 @@ func _refresh_all() -> void:
 # =====================================================================
 func _build_layers() -> void:
 	terrain = _dn(-30, _draw_terrain)
+	terrain.prof_key = "dibujo_terreno"
 	light_node = _dn(-20, _draw_light)
 	nodes_layer = _dn(-10, _draw_nodes)
+	nodes_layer.prof_key = "dibujo_yacimientos"
 	var cn := K.N / K.CHUNK
 	for cy in range(cn):
 		for cx in range(cn):
 			var key := cx * 100 + cy
 			var bn := _dn(0, _draw_belt_chunk.bind(cx, cy))
+			bn.prof_key = "dibujo_cintas"
 			if design_v2:
 				bn.material = _get_belt_mat()
 			belt_nodes[key] = bn
 			var un := _dn(20 + cx + cy, _draw_bld_chunk.bind(cx, cy))
+			un.prof_key = "dibujo_edificios"
 			bld_nodes[key] = un
 	# objetos de cinta
 	var mm := MultiMesh.new()
@@ -217,7 +221,9 @@ func _build_layers() -> void:
 	RenderingServer.canvas_item_set_custom_rect(glow_mm.get_canvas_item(), true, Rect2(-40000, -40000, 80000, 80000))
 	if design_v2:
 		machines_fx = _dn(45, _draw_machines_fx)
+		machines_fx.prof_key = "dibujo_maquinas_animadas"
 	overlay = _dn(70, _draw_overlay)
+	overlay.prof_key = "dibujo_superposicion"
 	# luz
 	light_img = Image.create(K.N, K.N, false, Image.FORMAT_RGBA8)
 	light_img.fill(Color(0.016, 0.03, 0.07, 0.9))
@@ -413,6 +419,15 @@ func _strip_v2(ci: Batch, a: Vector2, b: Vector2, pd: Vector2, hw: float, u0: fl
 		ci.draw_colored_polygon(PackedVector2Array([q0, q1, q1 + l, q0 + l]), wall)
 		ci.draw_line(q0 + l, q1 + l, rail, 1.5)
 
+## Flecha de puerto en el borde entre cinta y edificio (e: punto del borde, f: sentido, p: perpendicular).
+func _port(ci, e: Vector2, f: Vector2, p: Vector2, col: Color) -> void:
+	var l := lift(3.2)
+	var tip := gpv(e + f * 0.06) + l
+	var a := gpv(e - f * 0.22 + p * 0.3) + l
+	var b := gpv(e - f * 0.22 - p * 0.3) + l
+	var m := gpv(e - f * 0.1) + l
+	ci.draw_colored_polygon(PackedVector2Array([tip, a, m, b]), col)
+
 func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: float = 1.0, entry: int = -1) -> void:
 	var c := Vector2(x + 0.5, y + 0.5)
 	if design_v2 and kind <= 3 and ci is Batch and ci.use_uv:
@@ -425,6 +440,15 @@ func draw_belt_tile(ci, x: int, y: int, kind: int, d: int, flow: float, alpha: f
 		var g0 := clampf(flow / 3.0, 0.0, 1.0)
 		_strip_v2(ci, c - ef0 * 0.5, c, ep0, 0.32, 0.0, 0.5, tier, g0, kind)
 		_strip_v2(ci, c, c + f0 * 0.5, p0v, 0.32, 0.5, 1.0, tier, g0, kind)
+		# puertos: flecha ámbar donde la cinta entra en un edificio y verde donde sale de él
+		var fx_ := x + int(K.DX[d])
+		var fy_ := y + int(K.DY[d])
+		if fx_ >= 0 and fy_ >= 0 and fx_ < K.N and fy_ < K.N and sim.occ[fy_ * K.N + fx_] != 0:
+			_port(ci, c + f0 * 0.5, f0, p0v, Color(1.0, 0.78, 0.25))
+		var bx_ := x - int(K.DX[e0])
+		var by_ := y - int(K.DY[e0])
+		if bx_ >= 0 and by_ >= 0 and bx_ < K.N and by_ < K.N and sim.occ[by_ * K.N + bx_] != 0:
+			_port(ci, c - ef0 * 0.5, ef0, ep0, Color(0.35, 1.0, 0.6))
 		return
 	var edge: Color = TIER_COL[kind]
 	var g := clampf(flow / 3.0, 0.0, 1.0)
@@ -575,11 +599,14 @@ func _body_bld_chunk(ci, cx: int, cy: int) -> void:
 		var col := building_color(b.type)
 		if b.type == "base":
 			col = Color.html(PHASE_COL[clampi(sim.phase, 0, 7)])
-		var h: float = 8.0 + 5.0 * b.size
-		if b.type == "base":
-			h = 10.0 + 3.0 * sim.phase
-		var c := draw_box(ci, b.x, b.y, b.size, h if iso else 0.0, col)
-		draw_icon(ci, c, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col)
+		if b.type == "base" or not design_v2:
+			var h: float = 8.0 + 5.0 * b.size
+			if b.type == "base":
+				h = 10.0 + 3.0 * sim.phase
+			var c := draw_box(ci, b.x, b.y, b.size, h if iso else 0.0, col)
+			draw_icon(ci, c, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col)
+		else:
+			draw_building(ci, b.type, b.x, b.y, b.size, col)
 
 # =====================================================================
 # Superposición: selección, fantasmas, efectos
@@ -618,8 +645,7 @@ func _draw_overlay(ci) -> void:
 				if K.KIND_OF.has(tool_type):
 					draw_belt_tile(ci, a.x, a.y, int(K.KIND_OF[tool_type]), tool_rot, 0.0, 0.7)
 				else:
-					var cc := draw_box(ci, a.x, a.y, s, (8.0 + 5.0 * s) if iso else 0.0, building_color(tool_type), 0.65)
-					draw_icon(ci, cc, tool_type, 6.0 * s + 3.0 if iso else 10.0 * s, building_color(tool_type))
+					draw_building(ci, tool_type, a.x, a.y, s, building_color(tool_type), 0.65)
 		Tool.BELT:
 			var kind := int(K.KIND_OF.get(tool_type, 1))
 			if path_tiles.is_empty():
@@ -758,6 +784,11 @@ func _nearest_forest(from: Vector2i) -> Vector2i:
 func _on_ticked() -> void:
 	if sim == null:
 		return
+	var _t0 := Time.get_ticks_usec()
+	_on_ticked_body()
+	Prof.add("vista_tick", _t0)
+
+func _on_ticked_body() -> void:
 	# subir buffers de objetos y brillos
 	var mm := items_mm.multimesh
 	mm.buffer = sim.item_buf
@@ -806,6 +837,11 @@ func _handle_event(e: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if sim == null:
 		return
+	var _t0 := Time.get_ticks_usec()
+	_process_body(delta)
+	Prof.add("vista_process", _t0)
+
+func _process_body(delta: float) -> void:
 	if fixed_dt > 0.0:
 		delta = fixed_dt
 	t_anim += delta
@@ -1213,11 +1249,8 @@ func _draw_machines_fx(node) -> void:
 				bld_nodes[key].queue_redraw()
 			continue
 		var col0 := building_color(b.type)
-		var hh: float = (8.0 + 5.0 * b.size) if iso else 0.0
 		var k := clampf(_ease_back(clampf(u, 0.0, 1.0)), 0.0, 1.25)
-		var cc := draw_box(ci, b.x, b.y, b.size, maxf(hh * k, 0.5), col0, clampf(u * 3.0, 0.0, 1.0))
-		if u > 0.5:
-			draw_icon(ci, cc, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col0)
+		draw_building(ci, b.type, b.x, b.y, b.size, col0, clampf(u * 3.0, 0.0, 1.0), maxf(k, 0.05))
 	# máquinas trabajando: suben y bajan, engranaje que gira y barra de progreso.
 	# Nivel de detalle: de lejos no se animan (no se aprecia y cuesta CPU) y como mucho 120 por fotograma.
 	var drawn := 0
@@ -1238,11 +1271,9 @@ func _draw_machines_fx(node) -> void:
 		if not view_rect.has_point(sp):
 			continue
 		var col := building_color(b.type)
-		var base_h: float = (8.0 + 5.0 * b.size) if iso else 0.0
 		var bob := (1.3 + 1.3 * sin(t_anim * 6.0 + float(b.id) * 1.7)) if iso else 0.0
 		drawn += 1
-		var top_c := draw_box(ci, b.x, b.y, b.size, base_h + bob, col)
-		draw_icon(ci, top_c, b.type, 6.0 * b.size + 3.0 if iso else 10.0 * b.size, col)
+		var top_c := draw_building(ci, b.type, b.x, b.y, b.size, col, 1.0, 1.0, bob, 0.6 + 0.4 * sin(t_anim * 9.0 + float(b.id)))
 		var gr := 3.2 * float(b.size) + 2.0
 		_gear(ci, top_c + Vector2(-gr * 1.3, gr * 0.5), gr, t_anim * 4.0 * (1.0 if b.id % 2 == 0 else -1.0), col)
 		if b.recipe != "" and sim.db.recipes.has(b.recipe):
@@ -1253,3 +1284,125 @@ func _draw_machines_fx(node) -> void:
 			ci.draw_line(bp, bp + Vector2(bw, 0), Color(0, 0, 0, 0.55), 3.0)
 			ci.draw_line(bp, bp + Vector2(bw * pr, 0), Color(col.r, col.g, col.b, 1.0), 3.0)
 	ci.flush(node, node.keep)
+
+# =====================================================================
+# Siluetas de máquinas: cada tipo con su forma y altura (iso)
+# =====================================================================
+## Prisma de (sx x sy) casillas entre las alturas h0 y h1. Devuelve el centro de su cara superior.
+func _prism(ci, x: float, y: float, sx: float, sy: float, h0: float, h1: float, accent: Color, alpha: float = 1.0, shade: float = 0.35) -> Vector2:
+	var l0 := lift(h0)
+	var l1 := lift(h1)
+	var pa := gp(x, y)
+	var pb := gp(x + sx, y)
+	var pc := gp(x + sx, y + sy)
+	var pd := gp(x, y + sy)
+	var top := Color(0.05, 0.09, 0.17, 0.97 * alpha).lerp(Color(accent.r * shade, accent.g * shade, accent.b * shade, 0.97 * alpha), 0.4)
+	ci.draw_colored_polygon(PackedVector2Array([pb + l0, pc + l0, pc + l1, pb + l1]), Color(0.03, 0.055, 0.11, alpha))
+	ci.draw_colored_polygon(PackedVector2Array([pd + l0, pc + l0, pc + l1, pd + l1]), Color(0.022, 0.04, 0.085, alpha))
+	ci.draw_colored_polygon(PackedVector2Array([pa + l1, pb + l1, pc + l1, pd + l1]), top)
+	var edge := Color(accent.r, accent.g, accent.b, 0.95 * alpha)
+	ci.draw_polyline(PackedVector2Array([pa + l1, pb + l1, pc + l1, pd + l1, pa + l1]), edge, 1.5, true)
+	ci.draw_line(pc + l0, pc + l1, edge, 1.3)
+	ci.draw_line(pb + l0, pb + l1, Color(edge.r, edge.g, edge.b, 0.45 * alpha), 1.0)
+	ci.draw_line(pd + l0, pd + l1, Color(edge.r, edge.g, edge.b, 0.45 * alpha), 1.0)
+	return gp(x + sx * 0.5, y + sy * 0.5) + l1
+
+## Cilindro (depósito, torre) centrado en la casilla (gx, gy) de la rejilla, radio en casillas.
+func _cyl(ci, gx: float, gy: float, r: float, h0: float, h1: float, accent: Color, alpha: float = 1.0) -> Vector2:
+	var c := gp(gx, gy)
+	var rx := r * 45.0
+	var ry := r * 22.5
+	var side := PackedVector2Array()
+	for i in range(13):
+		var a := PI * float(i) / 12.0
+		side.append(c + lift(h0) + Vector2(cos(a) * rx, sin(a) * ry))
+	for i in range(12, -1, -1):
+		var a2 := PI * float(i) / 12.0
+		side.append(c + lift(h1) + Vector2(cos(a2) * rx, sin(a2) * ry))
+	ci.draw_colored_polygon(side, Color(0.028, 0.05, 0.1, alpha))
+	var top := PackedVector2Array()
+	for i in range(24):
+		var a3 := TAU * float(i) / 24.0
+		top.append(c + lift(h1) + Vector2(cos(a3) * rx, sin(a3) * ry))
+	ci.draw_colored_polygon(top, Color(0.05, 0.09, 0.17, alpha).lerp(Color(accent.r * 0.35, accent.g * 0.35, accent.b * 0.35, alpha), 0.4))
+	top.append(top[0])
+	ci.draw_polyline(top, Color(accent.r, accent.g, accent.b, 0.95 * alpha), 1.5, true)
+	ci.draw_line(c + lift(h0) + Vector2(rx, 0), c + lift(h1) + Vector2(rx, 0), Color(accent.r, accent.g, accent.b, 0.5 * alpha), 1.0)
+	ci.draw_line(c + lift(h0) + Vector2(-rx, 0), c + lift(h1) + Vector2(-rx, 0), Color(accent.r, accent.g, accent.b, 0.5 * alpha), 1.0)
+	return c + lift(h1)
+
+## Dibuja un edificio con su silueta propia. grow (0-1,25) escala la altura (animación de construir),
+## bob sube la máquina al trabajar y hot (0-1) enciende chimeneas y luces. Devuelve dónde va el icono.
+func draw_building(ci, type: String, x: float, y: float, s: int, col: Color, alpha: float = 1.0, grow: float = 1.0, bob: float = 0.0, hot: float = 0.0) -> Vector2:
+	if not iso:
+		var cc := draw_box(ci, x, y, s, 0.0, col, alpha)
+		draw_icon(ci, cc, type, 10.0 * s, col)
+		return cc
+	var h := (8.0 + 5.0 * s) * grow + bob
+	var fs := float(s)
+	var glow := Color(1.0, 0.62, 0.25, (0.35 + 0.65 * hot) * alpha)
+	var top_c := Vector2.ZERO
+	match type:
+		"miner_mk1", "miner_mk2", "oil_extractor":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.6, col, alpha)
+			if type == "oil_extractor":
+				# torre de bombeo: estructura en A
+				var b0 := gp(x + 0.45, y + 0.45) + lift(h * 0.6)
+				var b1 := gp(x + fs - 0.45, y + fs - 0.45) + lift(h * 0.6)
+				var tp := gp(x + fs * 0.5, y + fs * 0.5) + lift(h * 2.1)
+				ci.draw_line(b0, tp, Color(col.r, col.g, col.b, alpha), 2.0)
+				ci.draw_line(b1, tp, Color(col.r, col.g, col.b, alpha), 2.0)
+				ci.draw_circle(tp, 3.0, glow)
+			else:
+				# torre del taladro
+				top_c = _prism(ci, x + fs * 0.3, y + fs * 0.3, fs * 0.4, fs * 0.4, h * 0.6, h * (1.7 if type == "miner_mk2" else 1.45), col, alpha)
+				ci.draw_circle(top_c, 2.6, Color(col.r, col.g, col.b, alpha))
+		"woodcutter":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.55, col, alpha)
+			ci.draw_polyline(_arc_pts(top_c + Vector2(0, -7), 7.5, 0.0, TAU, 16), Color(col.r, col.g, col.b, alpha), 2.0, true)
+		"burner":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.75, col, alpha)
+			var ch := _prism(ci, x + 0.12, y + 0.12, 0.3, 0.3, h * 0.75, h * 1.9, col, alpha)
+			ci.draw_circle(ch, 2.6, glow)
+		"smelter", "steel_foundry":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.85, col, alpha)
+			var ch1 := _prism(ci, x + 0.15, y + 0.15, 0.4, 0.4, h * 0.85, h * 1.75, col, alpha)
+			ci.draw_circle(ch1, 3.2, glow)
+			if type == "steel_foundry":
+				var ch2 := _prism(ci, x + 0.15, y + 0.85, 0.4, 0.4, h * 0.85, h * 1.55, col, alpha)
+				ci.draw_circle(ch2, 3.2, glow)
+		"constructor":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.7, col, alpha)
+			_prism(ci, x + 0.3, y + 0.3, fs - 0.6, fs - 0.6, h * 0.7, h * 0.95, col, alpha, 0.55)
+			top_c = top_c + lift(h * 0.25)
+		"assembler", "fabricator":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.65, col, alpha)
+			if type == "assembler":
+				top_c = _prism(ci, x + 0.45, y + 0.45, fs - 0.9, fs - 0.9, h * 0.65, h * 1.15, col, alpha, 0.5)
+			else:
+				top_c = _cyl(ci, x + fs * 0.5, y + fs * 0.5, fs * 0.33, h * 0.65, h * 0.95, col, alpha)
+				ci.draw_polyline(_arc_pts(top_c, fs * 9.0, PI, TAU, 12), Color(col.r, col.g, col.b, 0.8 * alpha), 2.0, true)
+		"coal_generator":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.5, col, alpha)
+			var ch3 := _prism(ci, x + 0.15, y + 0.15, 0.45, 0.45, h * 0.5, h * 1.7, col, alpha)
+			ci.draw_circle(ch3, 3.2, glow)
+			top_c = _cyl(ci, x + fs * 0.58, y + fs * 0.58, fs * 0.3, h * 0.5, h * 1.15, col, alpha)
+		"refinery":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.45, col, alpha)
+			_cyl(ci, x + 0.85, y + 0.85, 0.5, h * 0.45, h * 1.6, col, alpha)
+			top_c = _cyl(ci, x + fs - 0.85, y + fs - 0.85, 0.55, h * 0.45, h * 1.05, col, alpha)
+		"storage":
+			top_c = _prism(ci, x, y, fs, fs, 0.0, h * 0.55, col, alpha)
+			for k in [0.33, 0.66]:
+				ci.draw_line(gp(x + fs * k, y) + lift(h * 0.55), gp(x + fs * k, y + fs) + lift(h * 0.55), Color(col.r, col.g, col.b, 0.5 * alpha), 1.2)
+		_:
+			top_c = draw_box(ci, x, y, s, h, col, alpha)
+	draw_icon(ci, top_c, type, 4.0 * fs + 3.0, col)
+	return top_c
+
+func _arc_pts(c: Vector2, r: float, a0: float, a1: float, n: int) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in range(n + 1):
+		var a := lerpf(a0, a1, float(i) / float(n))
+		pts.append(c + Vector2(cos(a), sin(a) * (0.55 if iso else 1.0)) * r)
+	return pts

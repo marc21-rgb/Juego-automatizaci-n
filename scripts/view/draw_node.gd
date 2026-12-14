@@ -6,8 +6,11 @@ extends Node2D
 
 var draw_fn: Callable
 var keep: Array = []
+var prof_key: String = "dibujo"
 
 func _draw() -> void:
+	var t0 := Time.get_ticks_usec()
 	keep = []
 	if draw_fn.is_valid():
 		draw_fn.call(self)
+	Prof.add(prof_key, t0)

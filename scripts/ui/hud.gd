@@ -597,10 +597,12 @@ func _buf_text(buf: Dictionary) -> String:
 # Refresco periódico
 # =====================================================================
 func _on_ticked() -> void:
+	var _t0 := Time.get_ticks_usec()
 	_since += 0.1
 	if _since >= 0.25:
 		_since = 0.0
 		refresh(false)
+	Prof.add("interfaz", _t0)
 
 func refresh(_force: bool) -> void:
 	if sim == null:

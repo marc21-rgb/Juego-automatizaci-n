@@ -75,6 +75,8 @@ jobs:
             sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers >/dev/null 2>&1 || true
             mkdir -p shots
             xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s res://tools/smoke.gd 2>&1 | tee smoke.log | tail -120 || true
+            # mismo escenario con el diseño anterior, para comparar antes/después en el mismo runner
+            xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --path . -s res://tools/smoke.gd -- --v1 2>&1 | tee smoke_v1.log | grep -E "SMOKE|SCRIPT ERROR" | tail -40 || true
           else
             echo "sin tools/smoke.gd todavía"
           fi
@@ -139,6 +141,8 @@ jobs:
             echo '## Registro del humo y del rendimiento'
             echo '```'
             sed -e 's/\x1b\[[0-9;]*m//g' smoke.log 2>/dev/null | grep -E "SMOKE" | head -60
+            echo '--- antes (diseño anterior, mismo runner) ---'
+            sed -e 's/\x1b\[[0-9;]*m//g' smoke_v1.log 2>/dev/null | grep -E "SMOKE antes_(rend|fotograma|scripts)|SCRIPT ERROR" | head -30
             echo '```'
             echo '## Cola del registro completo'
             echo '```'
@@ -146,7 +150,7 @@ jobs:
             echo '```'
           } > report.md
           ASSETS=""
-          for f in gut.log smoke.log design.log layout.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
+          for f in gut.log smoke.log smoke_v1.log design.log layout.log shots/*.png shots/*.mp4 shots/*.gif; do [ -f "$f" ] && ASSETS="$ASSETS $f"; done
           gh release delete ci-informe --cleanup-tag -y >/dev/null 2>&1 || true
           gh release create ci-informe $ASSETS --title "Informe CI (ejecución ${GITHUB_RUN_NUMBER})" --notes-file report.md --prerelease --target "$GITHUB_SHA" || true
 
