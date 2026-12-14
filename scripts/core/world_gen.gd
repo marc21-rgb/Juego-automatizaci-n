@@ -25,7 +25,11 @@ static func generate(sim) -> void:
 			purities.append("normal")
 		while purities.size() < count:
 			purities.append(_pick_purity(rng, pu))
-		purities.shuffle()
+		for i in range(purities.size() - 1, 0, -1):   # barajado con la semilla (shuffle() usaría el azar global)
+			var j := rng.randi_range(0, i)
+			var tmp: String = purities[i]
+			purities[i] = purities[j]
+			purities[j] = tmp
 		# los primeros nodos de hierro y madera quedan muy cerca de la Base (tutorial)
 		for i in range(count):
 			var lo := dmin

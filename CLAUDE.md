@@ -29,3 +29,9 @@ Reglas permanentes (resumen de la especificación):
 - No inflar las entregas para llegar a 10 h: el reto es diseñar y optimizar; usar objetivos cortos con premio.
 - Al final: APK completo e informe sincero de qué está comprobado y qué no.
 - Mantener `APRENDIZAJES.md` (máx. una página: general vs. Android/Godot, qué funcionó, qué falló, cómo trabajar con el usuario desde el móvil): anotar durante el trabajo, no solo al final.
+
+## Prioridad de diseño (norma del usuario, 14-dic-2026)
+- El aspecto de los objetos en la cinta, las animaciones y el diseño son prioridad, no un extra (detalle en `juego_fabricas_prompt.md`, sección "Prioridad: aspecto y animación").
+- Objetos isométricos centrados en la cinta, con forma y color propios, reconocibles de lejos; movimiento fluido sin saltos; cintas animadas; máquinas con volumen que se mueven y brillan; animaciones al construir, entregar y desbloquear.
+- Nada tapa carteles ni menús; todo cabe en una pantalla vertical de 1080x2400.
+- Primero escena de muestra (capturas + animación corta), revisada por Claude antes de enseñarla. Esperar el visto bueno del usuario antes de aplicar el diseño a todo el juego; mientras, seguir con lo demás.
